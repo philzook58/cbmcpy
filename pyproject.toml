@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=0.11", "nanobind>=2.9"]
+requires = ["scikit-build-core>=0.11", "nanobind==3.1.0"]  # exact: the committed stub depends on stubgen
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -41,6 +41,8 @@ environment = { CMAKE_BUILD_PARALLEL_LEVEL = "4" }
 
 [tool.cibuildwheel.linux]
 before-all = "dnf install -y flex bison patch"
+# don't reuse a host build/ directory copied into the container
+environment = { CMAKE_BUILD_PARALLEL_LEVEL = "4", SKBUILD_BUILD_DIR = "/tmp/cbmcpy-build" }
 
 [tool.cibuildwheel.macos]
 before-all = "brew install bison flex"
