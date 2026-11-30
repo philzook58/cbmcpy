@@ -1,23 +1,56 @@
+[build-system]
+requires = ["scikit-build-core>=0.11", "nanobind>=2.9"]
+build-backend = "scikit_build_core.build"
+
 [project]
-name = "cbmc"
+name = "kdrag-cbmc"
 version = "0.1.0"
-description = "Add your description here"
+description = "cbmcpy: thin nanobind bindings to CBMC goto programs"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
+classifiers = [
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Compilers",
+  "Topic :: Scientific/Engineering :: Mathematics",
+]
 
-[tool.ty.src]
-include = ["src/cbmc", "tests"]
-exclude = ["cbmc"]
+[project.urls]
+Repository = "https://github.com/philzook58/cbmcpy"
 
-[tool.ty.environment]
-extra-paths = ["src"]
+[dependency-groups]
+dev = ["pytest>=8", "z3-solver>=4.13", "knuckledragger"]
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+build-dir = "build/{wheel_tag}"
+cmake.build-type = "Release"
+wheel.py-api = "cp312"
+wheel.packages = ["src/cbmcpy"]
+install.components = ["cbmcpy"]
+
+[tool.cibuildwheel]
+build = "cp312-*"  # one abi3 wheel per platform covers Python 3.12+
+skip = ["*musllinux*"]
+build-verbosity = 1
+test-requires = ["pytest", "z3-solver"]
+test-sources = ["tests"]
+test-command = "pytest -q tests"
+environment = { CMAKE_BUILD_PARALLEL_LEVEL = "4" }
+
+[tool.cibuildwheel.linux]
+before-all = "dnf install -y flex bison patch"
+
+[tool.cibuildwheel.macos]
+before-all = "brew install bison flex"
+environment = { PATH = "$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH", MACOSX_DEPLOYMENT_TARGET = "11.0", CMAKE_BUILD_PARALLEL_LEVEL = "3" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 include = ["src/**/*.py", "tests/**/*.py"]
-exclude = ["cbmc"]
 
-[dependency-groups]
-dev = [
-    "pytest>=9.0.2",
-]
+[tool.ty.src]
+include = ["src", "tests"]

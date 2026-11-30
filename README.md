@@ -1,201 +1,88 @@
 # cbmcpy
 
-Small Python helpers for parsing and generating [CBMC](https://github.com/diffblue/cbmc) / CPROVER JSON UI payloads.
+Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs,
+built with [nanobind](https://github.com/wjakob/nanobind). The distribution
+name is `kdrag-cbmc`; the import name is `cbmcpy`.
 
-This is an MVP aimed at letting you:
+The bindings are thin. Classes and functions keep their CBMC C++ names
+(`goto_modelt`, `goto_programt`, `instructiont`, `exprt`, `to_symbol_expr`,
+`ID_plus`, ...), so CBMC's own documentation applies. Wherever possible the
+Python side is derived mechanically rather than written by hand:
 
-- extract symbol tables and goto-functions from CBMC JSON
-- generate goto programs via a Python builder API
-- re-ingest JSON with `symtab2gb` and run `cbmc`
-- translate small Python snippets to goto programs
+- the ~940 `ID_*` constants come from CBMC's `irep_ids.def`;
+- `irep_idt` converts to and from `str`, and `mp_integer` to and from `int`, everywhere;
+- the type stub `_cbmcpy.pyi` is generated from the compiled module.
 
-The library assumes the CBMC toolchain (`cbmc`, `goto-cc`, `goto-instrument`, `symtab2gb`)
-is available on your PATH.
+The intended use is reading C programs into z3py, for example for manual
+proofs in [knuckledragger](https://github.com/philzook58/knuckledragger). The
+package itself contains no z3 code. `tests/goto_z3.py` is a small test-only
+interpreter showing the API is enough for that.
 
-## Install / import
+```python
+import cbmcpy as cp
 
-Install from GitHub with uv:
+model = cp.initialize_goto_model(["sumn.c"], {"function": "sumn"})  # compiles in-process
+prog = model.goto_functions.function_map["sumn"].body
+
+for ins in prog.instructions:
+    if ins.is_assign():
+        print(ins.assign_lhs(), ":=", ins.assign_rhs())
+    elif ins.is_goto():
+        print("if", ins.condition(), "goto", [t.location_number for t in ins.targets])
+
+rhs = prog.instructions[1].assign_rhs()
+rhs.id() == cp.ID_constant                      # True
+cp.numeric_cast(rhs)                            # 0, a Python int
+cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
+```
+
+## What's there
+
+- **Loading and saving.**
+  - `initialize_goto_model(files, options)` compiles C in-process, like `cbmc file.c`. It uses the system C preprocessor.
+  - `read_goto_binary` / `write_goto_binary` handle `.gb` files. The bundled CBMC is 6.11.0, so binaries from a matching `goto-cc` load.
+  - `config_set([...])` takes `-D`, `-I`, `--32`, ... like the command line.
+- **IR.** `irept`, `exprt`, `typet` and `source_locationt` have generic accessors (`id()`, `get_sub()`, `get_named_sub()`, `get()`, `operands()`, `type()`), so every node is reachable.
+  - Typed views come with checked casts: `to_symbol_expr`, `to_constant_expr`, `to_array_type`, ...
+  - `bvrep2integer` and `from_integer` handle constant values.
+  - CBMC-style comparisons work: `expr == True`, `expr == 0`.
+- **Goto programs.** Symbol tables, `namespacet`, functions and instructions.
+  - Instructions have `targets`, `get_successors`, `is_target`, `incoming_edges` and the typed accessors (`assign_lhs()`, `condition()`, `call_arguments()`, ...).
+  - Instructions compare and hash by identity, so they work as dict keys for CFGs.
+- **Passes** (mutate the model in place): `remove_returns`, `remove_function_pointers`, `goto_inline`, `goto_partial_inline`, `remove_skip`, `goto_check_c` (undefined-behaviour assertions) and `link_to_library`.
+- **Errors.**
+  - CBMC errors raise `cbmcpy.CProverError`, with CBMC's error messages attached.
+  - Failed invariants raise `cbmcpy.InvariantFailed` instead of aborting the interpreter.
+  - `set_message_callback` / `set_verbosity` route CBMC's messages.
+
+Semantics worth knowing:
+- Expressions and types are copies. CBMC ireps are copy-on-write, so copying is cheap, and changing a copy never changes the model.
+- Symbols, functions, programs and instructions are references that keep their model alive.
+- CBMC's state (`config`, the string table) is global to the process, and none of it is thread-safe.
+
+## Building from source
+
+You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
+the CBMC 6.11.0 sources and compiles the parts it links: a few minutes and a
+few GB of RAM.
 
 ```bash
-uv pip install git+github.com:philzook58/cbmcpy.git
+uv sync --no-editable          # build + install into .venv
+uv run --no-sync pytest -q
 ```
 
-## Quick start: high-level builder API
+To work against a local CBMC checkout, pass
+`-C cmake.define.FETCHCONTENT_SOURCE_DIR_CBMC=/path/to/cbmc`.
 
-This example builds a tiny program, runs CBMC, and prints a counterexample:
+Wheels (`cp312-abi3`, Linux x86_64/aarch64, macOS arm64) are built by
+`.github/workflows/wheels.yml` with cibuildwheel.
 
-```python
-from cbmc import *
+## Related
 
-x = Signed("x", 64)
-prog = GotoProgram([Assign(x, 0), Assert(x != 0)])
+- [diffblue/hw-cbmc#1848](https://github.com/diffblue/hw-cbmc/pull/1848): RFC for `pyebmc`, whose `pyebmc.cprover` IR layer is meant to become a standalone package.
+- [diffblue/cbmc#5484](https://github.com/diffblue/cbmc/issues/5484): irep specs and Python bindings.
+- An earlier JSON-based version of this repository is on the `json-legacy` branch.
 
-verify(prog, show_output=True)  # prints CBMC output + trace
-```
+## License
 
-## Ergonomic builder helpers
-
-Some conveniences mirror z3py-style usage:
-
-```python
-from cbmc import *
-
-x = Signed("x", 32)
-y = Signed("y", 32)
-
-Assert( (x < y) & (y > 0) )
-Assert( (x < 0) | (y > 0) )
-Assert( (x == 1) ^ (y == 1) )   # boolean xor
-Assign(x, -x)                    # unary minus
-
-arr = Array("a", SignedBVType(32), 4)
-Assign(arr[0], Constant(1, SignedBVType(32)))
-```
-
-## Example: explicit loop blocks (for-loop)
-
-This uses explicit GOTO targets to represent a loop:
-
-```python
-from cbmc import *
-
-i = Signed("i", 32)
-n = Signed("n", 32)
-total = Signed("sum", 32)
-
-body = [
-    Decl(symbol=total, location_number=1),
-    Decl(symbol=i, location_number=2),
-    Decl(symbol=n, location_number=3),
-    Assign(n, Constant(4, i.typ)),
-    Assign(total, Constant(0, i.typ)),
-    Assign(i, Constant(1, i.typ)),
-    Goto(guard=Not(i <= n), targets=[11], location_number=7),
-    Assign(total, total + i),
-    Assign(i, i + Constant(1, i.typ)),
-    Goto(guard=(Constant(0, i.typ) != Constant(1, i.typ)), targets=[7], location_number=10),
-    Assert(Not(total != Constant(10, i.typ))),  # 1+2+3+4 == 10
-    SetReturnValue(value=Constant(0, i.typ), location_number=12),
-    EndFunction(location_number=13),
-]
-
-prog = GotoProgram(body)
-verify(prog, normalize=False)
-```
-
-When you set `normalize=False`, the builder will not insert extra declarations or
-return/end-function instructions. This lets you fully control the block layout
-and GOTO targets.
-
-## Python-to-goto translation (experimental)
-
-Translate simple Python into goto blocks and run CBMC:
-
-```python
-from cbmc import translate_and_verify
-
-program = """
-sum = 0
-for i in range(1, 5):
-    sum = sum + i
-assert sum == 10
-"""
-
-translate_and_verify(program, show_output=True)
-```
-
-Supported (MVP): assignments, asserts, `if/else`, `for range(...)`, `while`,
-basic arithmetic/compare, and array indexing via `a[i] = ...` with list literals.
-
-## JSON UI envelope
-
-Many CBMC tools produce a JSON UI list that wraps the payload:
-
-```json
-[
-  {"program": "goto-instrument"},
-  {"messageType": "STATUS-MESSAGE", "messageText": "..."},
-  {"symbolTable": {"...": "..."}}
-]
-```
-
-Some tools expect the inner payload directly (for example `symtab2gb`). Use
-`strip_json_ui()` to drop the envelope, and `wrap_json_ui()` to add it back.
-
-Example re-ingest flow:
-
-```python
-from cbmc import load_json, strip_json_ui, dump_json
-
-symtab = strip_json_ui(load_json("outputs/assertions_symbol_table.json"), key="symbolTable")
-funcs = strip_json_ui(load_json("outputs/assertions_goto_functions.json"), key="functions")
-
-dump_json("outputs/assertions_symbol_table_stripped.json", symtab)
-dump_json("outputs/assertions_goto_functions_stripped.json", funcs)
-```
-
-```bash
-symtab2gb --goto-functions outputs/assertions_goto_functions_stripped.json \
-  --out outputs/from_json.gb \
-  outputs/assertions_symbol_table_stripped.json
-```
-
-## Parse existing CBMC JSON
-
-```python
-from cbmc import load_json, parse_symbol_table, parse_goto_functions, strip_json_ui
-
-symtab_doc = load_json("outputs/assertions_symbol_table.json")
-symtab = parse_symbol_table(symtab_doc)
-raw_symtab_payload = strip_json_ui(symtab_doc, key="symbolTable")
-
-functions_doc = load_json("outputs/assertions_goto_functions.json")
-functions = parse_goto_functions(functions_doc)
-```
-
-## Generate example JSON with CBMC tools
-
-```bash
-mkdir -p outputs
-
-goto-cc examples/assertions.c -o outputs/assertions.gb
-goto-cc examples/arith.c -o outputs/arith.gb
-
-goto-instrument --show-symbol-table --json-ui outputs/assertions.gb > outputs/assertions_symbol_table.json
-goto-instrument --show-goto-functions --json-ui outputs/assertions.gb > outputs/assertions_goto_functions.json
-
-goto-instrument --show-symbol-table --json-ui outputs/arith.gb > outputs/arith_symbol_table.json
-goto-instrument --show-goto-functions --json-ui outputs/arith.gb > outputs/arith_goto_functions.json
-```
-
-## Commands from --help (selected)
-
-CBMC (`cbmc --help`):
-
-- `--show-properties`, `--show-symbol-table`, `--show-goto-functions`
-- `--trace`, `--stop-on-fail`, `--property <id>`
-- `--export-symex-ready-goto <file>`
-
-Goto-cc (`goto-cc --help`):
-
-- `--function <name>` to set entry point
-- `--native-compiler <cmd>`, `--native-linker <cmd>`
-
-Goto-instrument (`goto-instrument --help`):
-
-- `--show-symbol-table`, `--show-goto-functions`, `--dot`
-- `--list-goto-functions`, `--print-internal-representation`
-- `--validate-goto-model`, `--interpreter`
-
-Symtab2gb (`symtab2gb --help`):
-
-- `--out <file>` to write a goto-binary
-- `--goto-functions <file>` to merge JSON-encoded functions
-
-## Tests
-
-```bash
-uvx ty check
-uvx ruff check
-pytest -q
-```
+The wheel bundles CBMC, whose license is shipped as `cbmcpy/CBMC-LICENSE`.

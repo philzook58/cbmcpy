@@ -1,43 +1,60 @@
-I want you to make a simple Python library for receiving and gnerating JSON from the CBMC / CPROVER ecosystem
+# Working on cbmcpy
 
-- You have access to the source of CBMC in the folder cbmc/ . The json generation, ingesting, and goto datatype are avaiable in there.
-- You have access to the cbmc command line tools. `cbmc
-- Please generate test cases by dumping the json from simple example C programs using cbmc, goto-cc, goto-instrument. Look at their `--help`. Document other interesting commands in this files
+nanobind bindings to CBMC (pinned: cbmc-6.11.0, see `CMakeLists.txt`). Import
+name `cbmcpy`, PyPI name `kdrag-cbmc`.
 
-- Some commands that may or may not be useful
+## Principles
 
+- Thin wrappers that keep CBMC's C++ names and argument order (minus the
+  message handler). Don't invent abstractions that CBMC doesn't have.
+- Derive instead of writing by hand: `ID_*` from `util/irep_ids.def`, type
+  casters for `irep_idt`/`mp_integer`, generated `.pyi`. New typed views are one
+  `bind_expr<T>` / `bind_type<T>` line in `src/bindings/irep.cpp`.
+- Don't bind APIs CBMC marks deprecated (e.g. `exprt::is_true`, use `== True`;
+  `symbol_exprt::get_identifier`, use `identifier()`).
+- z3 code belongs in tests only (`tests/goto_z3.py`), not in the package.
+
+## Build and test
+
+CBMC sources live in `build/<tag>/_deps/cbmc-src` after a build. Builds are
+memory hungry; cap them.
+
+```bash
+# fast dev loop: plain CMake build + a scratch package dir on PYTHONPATH
+cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DPython_EXECUTABLE=$PWD/.venv/bin/python -DSKBUILD_SABI_COMPONENT=Development.SABIModule
+systemd-run --user --scope -q -p MemoryMax=16G cmake --build build/dev -j 8
+# (link src/cbmcpy/__init__.py and build/dev/_cbmcpy.abi3.so into some dir/cbmcpy/)
+
+# the real install path, as CI does it
+uv sync --no-editable && uv run --no-sync pytest -q
+uvx ruff check && uvx ruff format --check && uvx ty check --python .venv
 ```
-    goto-cc examples/assertions.c -o outputs/assertions.gb
-   goto-instrument --show-symbol-table --json-ui outputs/assertions.gb > outputs/goto_symbol_table.json
-   goto-instrument --show-goto-functions --json-ui outputs/assertions.gb > outputs/goto_functions.json
-     symtab2gb --goto-functions outputs/goto_functions_wrapped.json \
-            --out outputs/from_json.gb \
-            outputs/cbmc_symbol_table_wrapped.json
-    cbmc --show-gotofunctions --json-ui
 
-```
+ALWAYS run the tests, ruff and ty. The build regenerates
+`src/cbmcpy/_cbmcpy.pyi`; commit it (CI fails if it is stale). Never edit it by hand.
 
-- I've noticed that sometimes an outer layer of json needs to be stripped going from one tool to another
-- Parse these examples using the python library
-- Use simple dataclasses
-- Try to make an MVP of something that can be reingested. The full json format is very ocmplex, maybe overly so.
-- Make tests that roundtrip and make sure that
-- Write tests for everything you do
-- ALWAYS run tests. Run `uvx ty check` and `uvx ruff check`
+## Gotchas
 
-## Helpful tips / gotchas learned
+- `initialize_goto_model(files, {"function": f})`: CBMC's C entry-point
+  generator reads the global `config.main`, not the option; the binding sets
+  both, as the cbmc CLI does.
+- `link_to_library` and `goto_inline` only reach functions called from the
+  entry point (`__CPROVER__start`), which needs `main` or `"function"`.
+- Overloaded C++ members (`irept::id`, `symbol_exprt::identifier`,
+  `source_locationt::as_string`) need lambdas, not member pointers.
+- `cbmc_invariants_should_throw = true` is set at import; invariant failures
+  become `InvariantFailed`. CBMC also throws `const char *`, `std::string` and
+  `int`; all are translated in `module.cpp`.
+- Return expressions/types by value (copies); return symbols, functions,
+  programs and instructions by `reference_internal` (typed pointers/refs, not
+  `nb::object`, so the generated stub is precise).
+- CBMC's CMake adds `-Werror` inside its own directory only; `-fPIC` comes from
+  `CMAKE_POSITION_INDEPENDENT_CODE`.
 
-- `GotoFunctionDef.return_type` must allow `EmptyType` (e.g. `__CPROVER_initialize`); keep it typed as `Type`.
-- CBMC JSON uses:
-  - unary minus id: `"unary-"`
-  - boolean ops: `"and"` / `"or"`
-  - bitwise ops: `"bitand"` / `"bitor"` / `"bitxor"`
-  - boolean constants: `{"type":{"id":"bool"},"value":{"id":"true|false"}}`
-- For boolean xor use `notequal` (CBMC ignores `bitxor` on bool).
-- Dataclass `__eq__` can override expression-building; ensure `Expr` subclasses use `eq=False`.
-- `Goto` targets are numeric location numbers. When building custom CFGs (loops/ifs), use `Location` + label resolution or set location numbers carefully; set `normalize=False` when you need exact targets.
-- `__CPROVER_initialize` symbol/function must exist in the symtab for CBMC to run on generated goto.
-- `printf` and other stdio calls require more system symbols; builder-only symtabs will fail without library support.
-- Array indexing is supported via `expr[index]` and should be used in tests instead of helper `idx()` functions.
-- Python translator now supports `if/else`, `for range(...)`, `while`, and array indexing; it emits explicit blocks + gotos (no unrolling).
-- Ty/Ruff config: `pyproject.toml` has `[tool.ty.src] include=["src","tests"] exclude=["cbmc"]` and `[tool.ruff]` include/exclude. Use `uvx ty check` / `uvx ruff check`.
+## Planned: EBMC
+
+hw-cbmc (EBMC) can join the same extension module (one CBMC copy per process):
+pin hw-cbmc's CBMC submodule, compile CBMC with
+`-DLOCAL_IREP_IDS=<hw_cbmc_irep_ids.h>`, build hw-cbmc's Makefile-only
+directories via a CMake shim, and bind `transition_systemt`.
