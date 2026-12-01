@@ -18,7 +18,15 @@ Python side is derived mechanically rather than written by hand:
 The intended use is reading C programs into z3py, for example for manual
 proofs in [knuckledragger](https://github.com/philzook58/knuckledragger). The
 package itself contains no z3 code. `tests/goto_z3.py` is a small test-only
-interpreter showing the API is enough for that.
+interpreter showing the API is enough for that. It covers integers, structs,
+arrays and CBMC's own pointer model:
+- pointers are object/offset bitvectors, and memory is a byte array;
+- malloc and free run CBMC's C library models;
+- the pointer checks are the ones `goto_check_c` adds.
+
+See `tests/test_z3_memory.py` for proofs about `swap`, a copy loop and
+malloc/free, and for the counterexamples it finds for use-after-free and dangling
+pointers.
 
 ```python
 import cbmcpy as cp
