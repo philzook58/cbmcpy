@@ -59,6 +59,10 @@ cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 - **Goto programs.** Symbol tables, `namespacet`, functions and instructions.
   - Instructions have `targets`, `get_successors`, `is_target`, `incoming_edges` and the typed accessors (`assign_lhs()`, `condition()`, `call_arguments()`, ...).
   - Instructions compare and hash by identity, so they work as dict keys for CFGs.
+- **Analyses.**
+  - `natural_loops(program)` maps each loop head to the instructions of its loop.
+  - `find_symbols` / `find_symbol_identifiers` list the symbols in an expression.
+  - CBMC's layout: `pointer_offset_bits`, `pointer_offset_size`, `member_offset_bits`, `member_offset`, `size_of_expr`.
 - **Passes** (mutate the model in place): `remove_returns`, `remove_function_pointers`, `goto_inline`, `goto_partial_inline`, `remove_skip`, `goto_check_c` (undefined-behaviour assertions) and `link_to_library`.
 - **Errors.**
   - CBMC errors raise `cbmcpy.CProverError`, with CBMC's error messages attached.

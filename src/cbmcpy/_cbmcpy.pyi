@@ -2307,6 +2307,24 @@ def from_type(ns: namespacet, identifier: str, type: typet) -> str: ...
 @overload
 def from_type(type: typet) -> str: ...
 
+def pointer_offset_bits(type: typet, ns: namespacet) -> int | None:
+    """Size of `type` in bits (CBMC's layout)."""
+
+def pointer_offset_size(type: typet, ns: namespacet) -> int | None:
+    """Size of `type` in bytes."""
+
+def member_offset_bits(type: struct_typet, member: str, ns: namespacet) -> int | None: ...
+
+def member_offset(type: struct_typet, member: str, ns: namespacet) -> int | None:
+    """Offset in bytes."""
+
+def size_of_expr(type: typet, ns: namespacet) -> exprt | None:
+    """`sizeof(type)` as an expression (also for variable-length arrays)."""
+
+def find_symbols(expr: exprt) -> list[symbol_exprt]: ...
+
+def find_symbol_identifiers(expr: exprt) -> set[str]: ...
+
 class goto_program_instruction_typet(enum.Enum):
     NO_INSTRUCTION_TYPE = 0
 
@@ -2546,6 +2564,9 @@ class goto_modelt:
     def goto_functions(self) -> goto_functionst: ...
 
     def validate(self) -> None: ...
+
+def natural_loops(program: goto_programt) -> dict[instructiont, list[instructiont]]:
+    """Loop head -> the instructions of its natural loop, in program order."""
 
 def read_goto_binary(path: str) -> goto_modelt: ...
 

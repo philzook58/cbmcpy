@@ -238,25 +238,13 @@ class Interp:
         return t
 
     def bits(self, t: cp.typet) -> int:
-        t = self.follow(t)
-        if t.id() == cp.ID_bool:
-            return 1
-        if t.id() in BV_IDS:
-            return width(t)
-        if t.id() == cp.ID_empty:  # void: byte-sized, as in GCC
+        """Size in bits, by CBMC's own layout (padding is explicit)."""
+        if t.id() == cp.ID_empty:  # void: byte-sized for pointer arithmetic (GCC)
             return 8
-        if t.id() == cp.ID_array:
-            at = cp.to_array_type(t)
-            n = cp.numeric_cast(at.size())
-            if n is None:
-                raise NotImplementedError("variable-length array")
-            return n * self.bits(at.element_type())
-        if t.id() in (cp.ID_struct, cp.ID_union):
-            sizes = [
-                self.bits(c.type()) for c in cp.to_struct_union_type(t).components()
-            ]
-            return sum(sizes) if t.id() == cp.ID_struct else max(sizes, default=0)
-        raise NotImplementedError(f"size of {t.id()}")
+        b = cp.pointer_offset_bits(t, self.ns)
+        if b is None:
+            raise NotImplementedError(f"non-constant size of {t.id()}")
+        return b
 
     def nbytes(self, t: cp.typet) -> int:
         b = self.bits(t)
@@ -282,13 +270,14 @@ class Interp:
     def member_offset(self, t: cp.typet, name: str) -> tuple[int, cp.typet]:
         """Bit offset and type of component `name`."""
         t = self.follow(t)
-        off = 0
-        for c in cp.to_struct_union_type(t).components():
-            if c.get_name() == name:
-                return off, c.type()
-            if t.id() == cp.ID_struct:
-                off += self.bits(c.type())
-        raise KeyError(name)
+        (c,) = [
+            c for c in cp.to_struct_union_type(t).components() if c.get_name() == name
+        ]
+        if t.id() == cp.ID_union:
+            return 0, c.type()
+        off = cp.member_offset_bits(cp.to_struct_type(t), name, self.ns)
+        assert off is not None
+        return off, c.type()
 
     def to_bits(self, v: Any, t: cp.typet) -> Any:
         """A value as its in-memory bit image."""

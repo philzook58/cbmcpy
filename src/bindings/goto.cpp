@@ -7,7 +7,9 @@
 
 #include <nanobind/operators.h>
 #include <nanobind/stl/map.h>
+#include <nanobind/stl/unordered_set.h>
 
+#include <analyses/natural_loops.h>
 #include <ansi-c/ansi_c_language.h>
 #include <goto-programs/goto_model.h>
 #include <goto-programs/initialize_goto_model.h>
@@ -17,7 +19,9 @@
 #include <util/c_types.h>
 #include <util/config.h>
 #include <util/exception_utils.h>
+#include <util/find_symbols.h>
 #include <util/namespace.h>
+#include <util/pointer_offset_size.h>
 #include <util/symbol_table.h>
 
 #include <functional>
@@ -180,6 +184,38 @@ void init_goto(nb::module_ &m) {
         }, nb::arg("ns"), nb::arg("identifier"), nb::arg("type"));
   m.def("from_type", [](const typet &t) { return from_type(t); }, nb::arg("type"));
 
+  // --- Layout (util/pointer_offset_size.h): None when not a constant ---------
+  m.def("pointer_offset_bits",
+        [](const typet &t, const namespacet &ns) {
+          return run_cbmc([&] { return pointer_offset_bits(t, ns); });
+        }, nb::arg("type"), nb::arg("ns"), "Size of `type` in bits (CBMC's layout).");
+  m.def("pointer_offset_size",
+        [](const typet &t, const namespacet &ns) {
+          return run_cbmc([&] { return pointer_offset_size(t, ns); });
+        }, nb::arg("type"), nb::arg("ns"), "Size of `type` in bytes.");
+  m.def("member_offset_bits",
+        [](const struct_typet &t, const irep_idt &member, const namespacet &ns) {
+          return run_cbmc([&] { return member_offset_bits(t, member, ns); });
+        }, nb::arg("type"), nb::arg("member"), nb::arg("ns"));
+  m.def("member_offset",
+        [](const struct_typet &t, const irep_idt &member, const namespacet &ns) {
+          return run_cbmc([&] { return member_offset(t, member, ns); });
+        }, nb::arg("type"), nb::arg("member"), nb::arg("ns"), "Offset in bytes.");
+  m.def("size_of_expr",
+        [](const typet &t, const namespacet &ns) {
+          return run_cbmc([&] { return size_of_expr(t, ns); });
+        }, nb::arg("type"), nb::arg("ns"),
+        "`sizeof(type)` as an expression (also for variable-length arrays).");
+
+  // --- Symbols in expressions (util/find_symbols.h) ---------------------------
+  m.def("find_symbols",
+        [](const exprt &e) {
+          const auto syms = find_symbols(e);
+          return std::vector<symbol_exprt>(syms.begin(), syms.end());
+        }, nb::arg("expr"));
+  m.def("find_symbol_identifiers",
+        [](const exprt &e) { return find_symbol_identifiers(e); }, nb::arg("expr"));
+
   // --- Instructions ----------------------------------------------------------
   nb::enum_<goto_program_instruction_typet>(m, "goto_program_instruction_typet")
     .value("NO_INSTRUCTION_TYPE", NO_INSTRUCTION_TYPE)
@@ -336,6 +372,26 @@ void init_goto(nb::module_ &m) {
     .def("validate", [](const goto_modelt &model) {
       run_cbmc([&] { model.validate(validation_modet::EXCEPTION); });
     });
+
+  // --- Loops (analyses/natural_loops.h) --------------------------------------
+  m.def("natural_loops",
+        [](nb::handle program) {
+          const auto &p = nb::cast<const goto_programt &>(program);
+          natural_loopst loops;
+          run_cbmc([&] { loops(p); });
+          nb::dict out;
+          for (const auto &[head, loop] : loops.loop_map) {
+            nb::list body;
+            for (auto it = p.instructions.begin(); it != p.instructions.end(); ++it)
+              if (loop.contains(it))
+                body.append(nb::cast(make_ref(*it, program)));
+            out[nb::cast(make_ref(*head, program))] = body;
+          }
+          return out;
+        }, nb::arg("program"),
+        nb::sig("def natural_loops(program: goto_programt) -> "
+                "dict[instructiont, list[instructiont]]"),
+        "Loop head -> the instructions of its natural loop, in program order.");
 
   // --- Loading, compiling, saving --------------------------------------------
   m.def(

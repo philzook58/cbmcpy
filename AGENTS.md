@@ -25,7 +25,7 @@ converts arguments and results.
 | `common.h` | the two automatic conversions (`irep_idt`↔`str`, `mp_integer`↔`int`), the message handler, `run_cbmc`, `to_options` |
 | `module.cpp` | module init: CBMC globals, exception translation, `config_set`, messages |
 | `irep.cpp` | `irept`/`exprt`/`typet`, the generated `ID_*` constants, typed views (`to_*`), arithmetic helpers |
-| `goto.cpp` | symbols, `namespacet`, instructions (as checked handles), programs, functions, models; load/compile/save |
+| `goto.cpp` | symbols, `namespacet`, layout and `find_symbols`, instructions (as checked handles), programs, `natural_loops`, functions, models; load/compile/save |
 | `passes.cpp` | one `m.def` per CBMC pass |
 
 The nanobind idioms that recur:

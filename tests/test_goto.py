@@ -151,3 +151,39 @@ def test_instruction_keeps_model_alive(c_dir):
     del model
     gc.collect()
     assert ins.is_goto() and str(ins.condition())
+
+
+def test_layout(c_dir):
+    model = cp.initialize_goto_model([str(c_dir / "mem.c")])
+    ns = cp.namespacet(model.symbol_table)
+    tag = model.symbol_table["norm1::p"].type
+    assert cp.pointer_offset_bits(tag, ns) == 64
+    assert cp.pointer_offset_size(tag, ns) == 8
+    point = cp.to_struct_type(ns.follow_tag(cp.to_struct_tag_type(tag)))
+    assert cp.member_offset_bits(point, "y", ns) == 32
+    assert cp.member_offset(point, "y", ns) == 4
+    size = cp.size_of_expr(tag, ns)
+    assert size is not None and cp.numeric_cast(size) == 8
+    int_ptr = model.symbol_table["deref::p"].type
+    assert cp.pointer_offset_bits(int_ptr, ns) == 64
+
+
+def test_find_symbols(scalar_model):
+    body = scalar_model.goto_functions.function_map["clamp"].body
+    guard = next(i for i in body.instructions if i.is_goto() and i.has_condition())
+    assert cp.find_symbol_identifiers(guard.condition()) == {"clamp::x", "clamp::lo"}
+    syms = cp.find_symbols(guard.condition())
+    assert sorted(s.identifier() for s in syms) == ["clamp::lo", "clamp::x"]
+
+
+def test_natural_loops(scalar_model):
+    fm = scalar_model.goto_functions.function_map
+    assert cp.natural_loops(fm["max"].body) == {}
+    body = fm["sumn"].body
+    ((head, loop),) = cp.natural_loops(body).items()
+    instructions = body.instructions
+    assert loop[0] == head and head.is_target()
+    assert loop[-1].is_backwards_goto() and loop[-1].get_target() == head
+    locs = [i.location_number for i in loop]
+    assert locs == sorted(locs)
+    assert all(i in instructions for i in loop)
