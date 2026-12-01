@@ -20,7 +20,7 @@ classifiers = [
 Repository = "https://github.com/philzook58/cbmcpy"
 
 [dependency-groups]
-dev = ["pytest>=8", "z3-solver>=4.13", "knuckledragger"]
+dev = ["pytest>=8", "z3-solver>=4.13", "knuckledragger", "nbclient", "nbformat", "ipykernel"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"

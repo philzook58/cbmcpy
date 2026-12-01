@@ -119,6 +119,9 @@ optionst to_options(const nb::dict &d);
 /// Lazily configure the C front end (gcc version probing) before first use.
 void ensure_c_frontend();
 
+/// Called by every pass: instruction handles read before it become stale.
+void invalidate_instructions();
+
 void init_irep(nb::module_ &m);
 void init_goto(nb::module_ &m);
 void init_passes(nb::module_ &m);

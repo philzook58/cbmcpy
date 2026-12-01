@@ -1,5 +1,6 @@
 from collections import Counter
 
+import pytest
 from goto_z3 import basic_blocks
 
 import cbmcpy as cp
@@ -127,3 +128,26 @@ def test_symbols(c_dir):
     assert st.lookup("no_such_symbol") is None
     assert cp.to_symbol_expr(g.symbol_expr()).identifier() == "global_counter"
     assert len(st) == len(list(st))
+
+
+def test_instructions_go_stale_after_a_pass(scalar_model):
+    prog = scalar_model.goto_functions.function_map["sumn"].body
+    old = prog.instructions
+    skip = next(i for i in old if i.is_skip())
+    cp.remove_skip(scalar_model)  # erases that instruction from the list
+    with pytest.raises(RuntimeError, match="stale instructiont"):
+        skip.is_skip()
+    with pytest.raises(RuntimeError, match="stale instructiont"):
+        old[0].type()
+    fresh = prog.instructions  # reading again is fine; the program is still valid
+    assert not any(i.is_skip() for i in fresh)
+
+
+def test_instruction_keeps_model_alive(c_dir):
+    import gc
+
+    model = cp.initialize_goto_model([str(c_dir / "sumn.c")], {"function": "sumn"})
+    ins = model.goto_functions.function_map["sumn"].body.instructions[4]
+    del model
+    gc.collect()
+    assert ins.is_goto() and str(ins.condition())

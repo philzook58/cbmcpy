@@ -13,6 +13,8 @@ Python side is derived mechanically rather than written by hand:
 - `irep_idt` converts to and from `str`, and `mp_integer` to and from `int`, everywhere;
 - the type stub `_cbmcpy.pyi` is generated from the compiled module.
 
+[`tutorial.ipynb`](tutorial.ipynb) walks from a C file to a z3 proof.
+
 The intended use is reading C programs into z3py, for example for manual
 proofs in [knuckledragger](https://github.com/philzook58/knuckledragger). The
 package itself contains no z3 code. `tests/goto_z3.py` is a small test-only
@@ -58,6 +60,7 @@ cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 Semantics worth knowing:
 - Expressions and types are copies. CBMC ireps are copy-on-write, so copying is cheap, and changing a copy never changes the model.
 - Symbols, functions, programs and instructions are references that keep their model alive.
+- Passes may free instructions, so instructions read before a pass are stale: using one raises `RuntimeError`. Read them again from the program.
 - CBMC's state (`config`, the string table) is global to the process, and none of it is thread-safe.
 
 ## Building from source

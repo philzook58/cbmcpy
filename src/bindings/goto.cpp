@@ -20,7 +20,9 @@
 #include <util/namespace.h>
 #include <util/symbol_table.h>
 
+#include <functional>
 #include <sstream>
+#include <utility>
 
 using instructiont = goto_programt::instructiont;
 
@@ -28,13 +30,44 @@ namespace {
 
 constexpr auto internal = nb::rv_policy::reference_internal;
 
-/// Instructions referenced by iterators (targets, successors, incoming edges),
-/// as pointers so nanobind returns references that keep `self` alive.
-template <class Targets> std::vector<instructiont *> pointers(const Targets &ts) {
-  std::vector<instructiont *> out;
+// --- Instruction handles -------------------------------------------------------
+// Passes erase and splice instructions (std::list nodes), so a raw pointer held
+// by Python could dangle. Python therefore sees instructions through a small
+// handle: the pointer, the pass generation it was read in, and a strong
+// reference to its goto_programt wrapper (which keeps the model alive). Every
+// pass bumps the generation; using an older handle raises instead of crashing.
+
+std::size_t pass_generation = 0;
+
+struct instruction_reft {
+  instructiont *ptr;
+  std::size_t generation;
+  nb::object program; // the owning goto_programt (Python object)
+
+  instructiont &get() const {
+    if (generation != pass_generation)
+      throw std::runtime_error(
+        "stale instructiont: a pass transformed the goto model after this "
+        "instruction was read; read it again from the program");
+    return *ptr;
+  }
+};
+
+instruction_reft make_ref(const instructiont &i, nb::handle program) {
+  return {const_cast<instructiont *>(&i), pass_generation, nb::borrow(program)};
+}
+
+template <class Targets>
+std::vector<instruction_reft> make_refs(const Targets &ts, nb::handle program) {
+  std::vector<instruction_reft> out;
   for (const auto &t : ts)
-    out.push_back(const_cast<instructiont *>(&*t));
+    out.push_back(make_ref(*t, program));
   return out;
+}
+
+/// Adapt `f(const instructiont &)` (a lambda or member pointer) to a handle.
+template <class F> auto on(F f) {
+  return [f](const instruction_reft &r) { return std::invoke(f, std::as_const(r.get())); };
 }
 
 goto_programt::const_targett find_instruction(const goto_programt &p,
@@ -52,6 +85,8 @@ template <class T> std::string output_string(const T &x) {
 }
 
 } // namespace
+
+void invalidate_instructions() { ++pass_generation; }
 
 void init_goto(nb::module_ &m) {
   // --- Symbols -------------------------------------------------------------
@@ -169,90 +204,96 @@ void init_goto(nb::module_ &m) {
     .value("INCOMPLETE_GOTO", INCOMPLETE_GOTO)
     .export_values();
 
-  nb::class_<instructiont>(m, "instructiont")
-    .def("type", &instructiont::type)
-    .def("code", [](const instructiont &i) -> exprt { return i.code(); })
-    .def("source_location", [](const instructiont &i) { return i.source_location(); })
-    .def("has_condition", &instructiont::has_condition)
-    .def("condition", [](const instructiont &i) { return i.condition(); })
-    .def("assign_lhs", [](const instructiont &i) { return i.assign_lhs(); })
-    .def("assign_rhs", [](const instructiont &i) { return i.assign_rhs(); })
-    .def("decl_symbol", [](const instructiont &i) { return i.decl_symbol(); })
-    .def("dead_symbol", [](const instructiont &i) { return i.dead_symbol(); })
-    .def("return_value", [](const instructiont &i) { return i.return_value(); })
-    .def("call_function", [](const instructiont &i) { return i.call_function(); })
-    .def("call_lhs", [](const instructiont &i) { return i.call_lhs(); })
-    .def("call_arguments", [](const instructiont &i) { return i.call_arguments(); })
-    .def("get_other", [](const instructiont &i) -> exprt { return i.get_other(); })
-    .def_prop_ro("targets",
-                 [](const instructiont &i) { return pointers(i.targets); }, internal)
-    .def("get_target",
-         [](instructiont &i) -> instructiont & { return *i.get_target(); }, internal)
-    .def("has_target", &instructiont::has_target)
-    .def_prop_ro("incoming_edges",
-                 [](const instructiont &i) { return pointers(i.incoming_edges); },
-                 internal)
-    .def("is_target", &instructiont::is_target)
-    .def("is_backwards_goto", &instructiont::is_backwards_goto)
-    .def_prop_ro("labels", [](const instructiont &i) { return i.labels; })
-    .def_ro("location_number", &instructiont::location_number)
-    .def_ro("loop_number", &instructiont::loop_number)
-    .def_ro("target_number", &instructiont::target_number)
-    .def("is_goto", &instructiont::is_goto)
-    .def("is_set_return_value", &instructiont::is_set_return_value)
-    .def("is_assign", &instructiont::is_assign)
-    .def("is_function_call", &instructiont::is_function_call)
-    .def("is_throw", &instructiont::is_throw)
-    .def("is_catch", &instructiont::is_catch)
-    .def("is_skip", &instructiont::is_skip)
-    .def("is_location", &instructiont::is_location)
-    .def("is_other", &instructiont::is_other)
-    .def("is_decl", &instructiont::is_decl)
-    .def("is_dead", &instructiont::is_dead)
-    .def("is_assume", &instructiont::is_assume)
-    .def("is_assert", &instructiont::is_assert)
-    .def("is_atomic_begin", &instructiont::is_atomic_begin)
-    .def("is_atomic_end", &instructiont::is_atomic_end)
-    .def("is_start_thread", &instructiont::is_start_thread)
-    .def("is_end_thread", &instructiont::is_end_thread)
-    .def("is_end_function", &instructiont::is_end_function)
-    .def("is_incomplete_goto", &instructiont::is_incomplete_goto)
-    .def("to_string", &instructiont::to_string)
-    .def("__str__", &output_string<instructiont>)
+  // Python's `instructiont` is an instruction_reft handle (see above).
+  nb::class_<instruction_reft>(m, "instructiont")
+    .def("type", on(&instructiont::type))
+    .def("code", on([](const instructiont &i) -> exprt { return i.code(); }))
+    .def("source_location", on([](const instructiont &i) { return i.source_location(); }))
+    .def("has_condition", on(&instructiont::has_condition))
+    .def("condition", on([](const instructiont &i) { return i.condition(); }))
+    .def("assign_lhs", on([](const instructiont &i) { return i.assign_lhs(); }))
+    .def("assign_rhs", on([](const instructiont &i) { return i.assign_rhs(); }))
+    .def("decl_symbol", on([](const instructiont &i) { return i.decl_symbol(); }))
+    .def("dead_symbol", on([](const instructiont &i) { return i.dead_symbol(); }))
+    .def("return_value", on([](const instructiont &i) { return i.return_value(); }))
+    .def("call_function", on([](const instructiont &i) { return i.call_function(); }))
+    .def("call_lhs", on([](const instructiont &i) { return i.call_lhs(); }))
+    .def("call_arguments", on([](const instructiont &i) { return i.call_arguments(); }))
+    .def("get_other", on([](const instructiont &i) -> exprt { return i.get_other(); }))
+    .def_prop_ro("targets", [](const instruction_reft &r) {
+      return make_refs(r.get().targets, r.program);
+    })
+    .def("get_target", [](const instruction_reft &r) {
+      return make_ref(*r.get().get_target(), r.program);
+    })
+    .def("has_target", on(&instructiont::has_target))
+    .def_prop_ro("incoming_edges", [](const instruction_reft &r) {
+      return make_refs(r.get().incoming_edges, r.program);
+    })
+    .def("is_target", on(&instructiont::is_target))
+    .def("is_backwards_goto", on(&instructiont::is_backwards_goto))
+    .def_prop_ro("labels", on([](const instructiont &i) { return i.labels; }))
+    .def_prop_ro("location_number", on([](const instructiont &i) { return i.location_number; }))
+    .def_prop_ro("loop_number", on([](const instructiont &i) { return i.loop_number; }))
+    .def_prop_ro("target_number", on([](const instructiont &i) { return i.target_number; }))
+    .def("is_goto", on(&instructiont::is_goto))
+    .def("is_set_return_value", on(&instructiont::is_set_return_value))
+    .def("is_assign", on(&instructiont::is_assign))
+    .def("is_function_call", on(&instructiont::is_function_call))
+    .def("is_throw", on(&instructiont::is_throw))
+    .def("is_catch", on(&instructiont::is_catch))
+    .def("is_skip", on(&instructiont::is_skip))
+    .def("is_location", on(&instructiont::is_location))
+    .def("is_other", on(&instructiont::is_other))
+    .def("is_decl", on(&instructiont::is_decl))
+    .def("is_dead", on(&instructiont::is_dead))
+    .def("is_assume", on(&instructiont::is_assume))
+    .def("is_assert", on(&instructiont::is_assert))
+    .def("is_atomic_begin", on(&instructiont::is_atomic_begin))
+    .def("is_atomic_end", on(&instructiont::is_atomic_end))
+    .def("is_start_thread", on(&instructiont::is_start_thread))
+    .def("is_end_thread", on(&instructiont::is_end_thread))
+    .def("is_end_function", on(&instructiont::is_end_function))
+    .def("is_incomplete_goto", on(&instructiont::is_incomplete_goto))
+    .def("to_string", on(&instructiont::to_string))
+    .def("__str__", on(&output_string<instructiont>))
     // Identity of the underlying C++ object, like iterator equality in C++.
     .def("__eq__",
-         [](const instructiont &a, nb::handle b) -> nb::object {
-           if (!nb::isinstance<instructiont>(b))
+         [](const instruction_reft &a, nb::handle b) -> nb::object {
+           if (!nb::isinstance<instruction_reft>(b))
              return nb::borrow(Py_NotImplemented);
-           return nb::bool_(&a == &nb::cast<const instructiont &>(b));
+           return nb::bool_(a.ptr == nb::cast<const instruction_reft &>(b).ptr);
          },
          nb::is_operator(), nb::sig("def __eq__(self, other: object, /) -> bool"))
     .def("__ne__",
-         [](const instructiont &a, nb::handle b) -> nb::object {
-           if (!nb::isinstance<instructiont>(b))
+         [](const instruction_reft &a, nb::handle b) -> nb::object {
+           if (!nb::isinstance<instruction_reft>(b))
              return nb::borrow(Py_NotImplemented);
-           return nb::bool_(&a != &nb::cast<const instructiont &>(b));
+           return nb::bool_(a.ptr != nb::cast<const instruction_reft &>(b).ptr);
          },
          nb::is_operator(), nb::sig("def __ne__(self, other: object, /) -> bool"))
     .def("__hash__",
-         [](const instructiont &a) { return reinterpret_cast<std::uintptr_t>(&a); });
+         [](const instruction_reft &a) { return reinterpret_cast<std::uintptr_t>(a.ptr); });
 
   // --- Programs, functions, models ------------------------------------------
   nb::class_<goto_programt>(m, "goto_programt")
     .def_prop_ro("instructions",
-                 [](goto_programt &p) {
-                   std::vector<instructiont *> v;
-                   for (auto &i : p.instructions)
-                     v.push_back(&i);
+                 [](nb::handle self) {
+                   std::vector<instruction_reft> v;
+                   for (auto &i : nb::cast<goto_programt &>(self).instructions)
+                     v.push_back(make_ref(i, self));
                    return v;
-                 }, internal)
+                 }, nb::sig("def instructions(self) -> list[instructiont]"))
     .def("get_successors",
-         [](const goto_programt &p, const instructiont &ins) {
-           return pointers(p.get_successors(find_instruction(p, ins)));
-         }, nb::arg("instruction"), internal)
+         [](nb::handle self, const instruction_reft &r) {
+           const auto &p = nb::cast<const goto_programt &>(self);
+           return make_refs(p.get_successors(find_instruction(p, r.get())), self);
+         }, nb::arg("instruction"),
+         nb::sig("def get_successors(self, instruction: instructiont) -> list[instructiont]"))
     .def("get_end_function",
-         [](goto_programt &p) -> instructiont & { return *p.get_end_function(); },
-         internal)
+         [](nb::handle self) {
+           return make_ref(*nb::cast<const goto_programt &>(self).get_end_function(), self);
+         }, nb::sig("def get_end_function(self) -> instructiont"))
     .def("empty", &goto_programt::empty)
     .def("compute_incoming_edges", &goto_programt::compute_incoming_edges)
     .def("compute_target_numbers", &goto_programt::compute_target_numbers)

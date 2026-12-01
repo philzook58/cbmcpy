@@ -14,6 +14,51 @@ name `cbmcpy`, PyPI name `kdrag-cbmc`.
   `symbol_exprt::get_identifier`, use `identifier()`).
 - z3 code belongs in tests only (`tests/goto_z3.py`), not in the package.
 
+## Reading the bindings
+
+About 900 lines of C++ in `src/bindings/`. Most of it is one pattern repeated:
+`.def("python_name", <C++ function or lambda>)` registers a method; nanobind
+converts arguments and results.
+
+| file | what's in it |
+|---|---|
+| `common.h` | the two automatic conversions (`irep_idt`↔`str`, `mp_integer`↔`int`), the message handler, `run_cbmc`, `to_options` |
+| `module.cpp` | module init: CBMC globals, exception translation, `config_set`, messages |
+| `irep.cpp` | `irept`/`exprt`/`typet`, the generated `ID_*` constants, typed views (`to_*`), arithmetic helpers |
+| `goto.cpp` | symbols, `namespacet`, instructions (as checked handles), programs, functions, models; load/compile/save |
+| `passes.cpp` | one `m.def` per CBMC pass |
+
+The nanobind idioms that recur:
+
+- **Value vs reference.** A lambda returning `exprt`/`typet` *by value* gives
+  Python a copy (cheap: ireps are refcounted). Returning `T &` / `T *` with
+  `internal` (`rv_policy::reference_internal`) gives a view into the model that
+  keeps its parent Python object alive. Rule: IR → copies; symbols, functions,
+  programs → references.
+- **Instructions** are `instruction_reft` handles (pointer + pass generation +
+  owning program). `on(f)` adapts any `f(const instructiont &)` to a handle and
+  checks that no pass ran since the handle was made. Every pass calls
+  `invalidate_instructions()`.
+- **Lambdas instead of member pointers** when the C++ member is overloaded or
+  returns a reference we want copied: `[](const exprt &e) { return e.type(); }`.
+- **`nb::sig`** only where the generated stub would otherwise be wrong
+  (`__eq__(self, other: object)`, `list[instructiont]` built from handles).
+
+### Adding a binding (worked example)
+
+To expose `plus_exprt` (CBMC: `util/std_expr.h`, `to_plus_expr`), add one line
+to `irep.cpp` next to the other `bind_expr` calls:
+
+```cpp
+bind_expr<plus_exprt>(m, "plus_exprt", "to_plus_expr");
+```
+
+That registers the Python class and a `to_plus_expr(e)` that raises
+`TypeError` unless CBMC's `can_cast_expr<plus_exprt>` accepts `e`. Add methods
+with `.def(...)` as needed. A new pass is one `m.def` in `passes.cpp` that
+calls `invalidate_instructions()` then `run_cbmc([&] { the_pass(...); })`.
+Rebuild; the stub picks it up; commit the stub; add a test.
+
 ## Build and test
 
 CBMC sources live in `build/<tag>/_deps/cbmc-src` after a build. Builds are
@@ -31,7 +76,8 @@ uv sync --no-editable && uv run --no-sync pytest -q
 uvx ruff check && uvx ruff format --check && uvx ty check --python .venv
 ```
 
-ALWAYS run the tests, ruff and ty. The build regenerates
+ALWAYS run the tests, ruff and ty. `tests/test_tutorial.py` executes
+`tutorial.ipynb`; re-run and save the notebook when output changes. The build regenerates
 `src/cbmcpy/_cbmcpy.pyi`; commit it (CI fails if it is stale). Never edit it by hand.
 
 ## Gotchas
@@ -46,9 +92,12 @@ ALWAYS run the tests, ruff and ty. The build regenerates
 - `cbmc_invariants_should_throw = true` is set at import; invariant failures
   become `InvariantFailed`. CBMC also throws `const char *`, `std::string` and
   `int`; all are translated in `module.cpp`.
-- Return expressions/types by value (copies); return symbols, functions,
-  programs and instructions by `reference_internal` (typed pointers/refs, not
-  `nb::object`, so the generated stub is precise).
+- Return expressions/types by value (copies); return symbols, functions and
+  programs by `reference_internal` (typed pointers/refs, not `nb::object`, so
+  the generated stub is precise). Instructions go through `instruction_reft`.
+- nanobind reuses the Python wrapper for a C++ address it has seen, even after
+  the object behind it was freed; that is why instructions are handles rather
+  than plain references.
 - CBMC's CMake adds `-Werror` inside its own directory only; `-fPIC` comes from
   `CMAKE_POSITION_INDEPENDENT_CODE`.
 
