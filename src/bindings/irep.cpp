@@ -18,6 +18,7 @@
 #include <util/format_type.h>
 #include <util/irep.h>
 #include <util/mathematical_expr.h>
+#include <util/namespace.h>
 #include <util/pointer_expr.h>
 #include <util/source_location.h>
 #include <util/std_code.h>
@@ -204,6 +205,13 @@ void init_irep(nb::module_ &m) {
     .def("old", [](const with_exprt &e) { return e.old(); })
     .def("where", [](const with_exprt &e) { return e.where(); })
     .def("new_value", [](const with_exprt &e) { return e.new_value(); });
+  bind_expr<prophecy_r_or_w_ok_exprt>(m, "prophecy_r_or_w_ok_exprt",
+                                      "to_prophecy_r_or_w_ok_expr")
+    .def("pointer", [](const prophecy_r_or_w_ok_exprt &e) { return e.pointer(); })
+    .def("size", [](const prophecy_r_or_w_ok_exprt &e) { return e.size(); })
+    .def("lower", [](const prophecy_r_or_w_ok_exprt &e, const namespacet &ns) {
+      return e.lower(ns);
+    }, nb::arg("ns"));
   bind_expr<lambda_exprt>(m, "lambda_exprt", "to_lambda_expr")
     .def("variables", [](const lambda_exprt &e) { return e.variables(); })
     .def("where", [](const lambda_exprt &e) { return e.where(); });

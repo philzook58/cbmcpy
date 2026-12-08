@@ -1,6 +1,6 @@
 """Thin nanobind bindings to CBMC's goto programs."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Sequence, Set
 import enum
 from typing import overload
 
@@ -2069,6 +2069,15 @@ class with_exprt(exprt):
 
 def to_with_expr(x: exprt) -> with_exprt: ...
 
+class prophecy_r_or_w_ok_exprt(exprt):
+    def pointer(self) -> exprt: ...
+
+    def size(self) -> exprt: ...
+
+    def lower(self, ns: namespacet) -> exprt: ...
+
+def to_prophecy_r_or_w_ok_expr(x: exprt) -> prophecy_r_or_w_ok_exprt: ...
+
 class lambda_exprt(exprt):
     def variables(self) -> list[symbol_exprt]: ...
 
@@ -2621,3 +2630,40 @@ def link_to_library(model: goto_modelt) -> None:
     """
     Add bodies for CBMC's C library models (malloc, memcpy, ...) that the program uses.
     """
+
+def rewrite_rw_ok(model: goto_modelt) -> None:
+    """
+    Rewrite r_ok/w_ok/rw_ok into prophecy expressions that name the dead and deallocated objects, as cbmc does before symex.
+    """
+
+def ensure_one_backedge_per_target(model: goto_modelt) -> bool: ...
+
+class loop_contract_configt:
+    def __init__(self) -> None: ...
+
+    @property
+    def apply_loop_contracts(self) -> bool: ...
+
+    @apply_loop_contracts.setter
+    def apply_loop_contracts(self, arg: bool, /) -> None: ...
+
+    @property
+    def unwind_transformed_loops(self) -> bool: ...
+
+    @unwind_transformed_loops.setter
+    def unwind_transformed_loops(self, arg: bool, /) -> None: ...
+
+    @property
+    def check_side_effect(self) -> bool: ...
+
+    @check_side_effect.setter
+    def check_side_effect(self, arg: bool, /) -> None: ...
+
+class code_contractst:
+    def __init__(self, goto_model: goto_modelt, loop_contract_config: loop_contract_configt) -> None: ...
+
+    def replace_calls(self, to_replace: Set[str]) -> None: ...
+
+    def enforce_contracts(self, to_enforce: Set[str], to_exclude_from_nondet_init: Set[str] = ...) -> None: ...
+
+    def apply_loop_contracts(self, to_exclude_from_nondet_init: Set[str] = ...) -> None: ...
