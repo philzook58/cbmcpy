@@ -125,3 +125,22 @@ def test_struct_types_via_namespace(c_dir):
     st = cp.to_struct_type(ns.follow_tag(tag))
     assert [c.get_name() for c in st.components()] == ["x", "y"]
     assert cp.from_type(ns, "norm1", param.type) == "struct point"
+
+
+def test_function_contract_clauses(c_dir):
+    model = cp.initialize_goto_model([str(c_dir / "contract.c")])
+    # The C front end keeps contracts on a separate `contract::` symbol.
+    assert not cp.to_code_with_contract_type(
+        model.symbol_table["inc"].type
+    ).has_contract()
+    contract = cp.to_code_with_contract_type(model.symbol_table["contract::inc"].type)
+    assert contract.has_contract()
+    (requires,) = contract.c_requires()
+    (ensures,) = contract.c_ensures()
+    clause = cp.to_lambda_expr(ensures)
+    assert [v.identifier() for v in clause.variables()] == [
+        "__CPROVER_return_value",
+        "inc::x",
+    ]
+    assert str(clause.where()) == "__CPROVER_return_value = inc::x + 1"
+    assert str(cp.to_lambda_expr(requires).where()) == "inc::x < 100"
