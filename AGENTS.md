@@ -69,7 +69,8 @@ memory hungry; cap them.
 cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DPython_EXECUTABLE=$PWD/.venv/bin/python -DSKBUILD_SABI_COMPONENT=Development.SABIModule
 systemd-run --user --scope -q -p MemoryMax=16G cmake --build build/dev -j 8
-# (link src/cbmcpy/__init__.py and build/dev/_cbmcpy.abi3.so into some dir/cbmcpy/)
+# (link src/cbmcpy/__init__.py, build/dev/_cbmcpy.abi3.so, and build/dev/bin/cbmc
+# into some dir/cbmcpy/)
 
 # the real install path, as CI does it
 uv sync --no-editable && uv run --no-sync pytest -q

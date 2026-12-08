@@ -25,9 +25,15 @@ FetchContent_Declare(cbmc
   URL "${CBMCPY_CBMC_URL}"
   URL_HASH "SHA256=${CBMCPY_CBMC_SHA256}"
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+# Git would report cbmcpy's revision from inside the extracted release archive.
+# CBMC's Windows build uses Git to find Git Bash, so leave that lookup enabled.
+if(NOT WIN32 AND NOT FETCHCONTENT_SOURCE_DIR_CBMC)
+  set(CMAKE_DISABLE_FIND_PACKAGE_Git TRUE)
+endif()
 FetchContent_MakeAvailable(cbmc)
-# Only build the CBMC libraries the extension links against.
+# Build the CLI and the libraries needed by it and the extension.
 set_property(DIRECTORY "${cbmc_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
+set_property(TARGET cbmc PROPERTY EXCLUDE_FROM_ALL FALSE)
 
 # --- Extension module --------------------------------------------------------
 find_package(Python 3.12 REQUIRED
@@ -57,5 +63,6 @@ nanobind_add_stub(_cbmcpy_stub
   DEPENDS _cbmcpy)
 
 install(TARGETS _cbmcpy LIBRARY DESTINATION cbmcpy COMPONENT cbmcpy)
+install(TARGETS cbmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
 install(FILES "${cbmc_SOURCE_DIR}/LICENSE"
   DESTINATION cbmcpy RENAME CBMC-LICENSE COMPONENT cbmcpy)

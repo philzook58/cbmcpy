@@ -49,7 +49,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Builds CBMC's libraries and the extension, then installs the package.
+      # Builds the bindings and CBMC CLI, then installs the package.
       - name: Build and install
         run: uv sync --no-editable
 
