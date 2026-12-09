@@ -109,4 +109,4 @@ Wheels (`cp312-abi3`, Linux x86_64/aarch64, macOS arm64) are built by
 
 ## License
 
-The wheel bundles CBMC, whose license is shipped as `cbmcpy/CBMC-LICENSE`.
+cbmcpy is BSD-3-Clause licensed; see [LICENSE](LICENSE). The wheel bundles CBMC, whose license is shipped as `cbmcpy/CBMC-LICENSE`.
