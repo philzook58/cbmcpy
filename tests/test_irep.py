@@ -125,3 +125,46 @@ def test_struct_types_via_namespace(c_dir):
     st = cp.to_struct_type(ns.follow_tag(tag))
     assert [c.get_name() for c in st.components()] == ["x", "y"]
     assert cp.from_type(ns, "norm1", param.type) == "struct point"
+
+
+def test_function_contract_clauses(c_dir):
+    model = cp.initialize_goto_model([str(c_dir / "contract.c")])
+    # The C front end keeps contracts on a separate `contract::` symbol.
+    assert not cp.to_code_with_contract_type(
+        model.symbol_table["inc"].type
+    ).has_contract()
+    contract = cp.to_code_with_contract_type(model.symbol_table["contract::inc"].type)
+    assert contract.has_contract()
+    (requires,) = contract.c_requires()
+    (ensures,) = contract.c_ensures()
+    clause = cp.to_lambda_expr(ensures)
+    assert [v.identifier() for v in clause.variables()] == [
+        "__CPROVER_return_value",
+        "inc::x",
+    ]
+    assert str(clause.where()) == "__CPROVER_return_value = inc::x + 1"
+    assert str(cp.to_lambda_expr(requires).where()) == "inc::x < 100"
+
+
+def test_enforce_contract_and_rewrite_rw_ok(c_dir):
+    model = cp.initialize_goto_model([str(c_dir / "contract.c")], {"function": "bump"})
+    cp.remove_function_pointers(model)
+    cp.ensure_one_backedge_per_target(model)
+    contracts = cp.code_contractst(model, cp.loop_contract_configt())
+    contracts.enforce_contracts({"bump"})
+    # The wrapper keeps the name; the original body is renamed.
+    functions = model.goto_functions.function_map
+    assert "__CPROVER_contracts_original_bump" in functions
+    comments = [
+        i.source_location().get_comment()
+        for i in functions["__CPROVER_contracts_original_bump"].body.instructions
+        if i.is_assert()
+    ]
+    assert "Check that *p is assignable" in comments
+
+    cp.rewrite_rw_ok(model)
+    (assume,) = [i for i in functions["bump"].body.instructions if i.is_assume()]
+    rw_ok = cp.to_prophecy_r_or_w_ok_expr(assume.condition())
+    assert str(rw_ok.pointer()) == "bump::tmp_cc"
+    lowered = str(rw_ok.lower(cp.namespacet(model.symbol_table)))
+    assert "__CPROVER_dead_object" in lowered and "object_size" in lowered

@@ -17,6 +17,8 @@
 #include <util/format_expr.h>
 #include <util/format_type.h>
 #include <util/irep.h>
+#include <util/mathematical_expr.h>
+#include <util/namespace.h>
 #include <util/pointer_expr.h>
 #include <util/source_location.h>
 #include <util/std_code.h>
@@ -203,6 +205,16 @@ void init_irep(nb::module_ &m) {
     .def("old", [](const with_exprt &e) { return e.old(); })
     .def("where", [](const with_exprt &e) { return e.where(); })
     .def("new_value", [](const with_exprt &e) { return e.new_value(); });
+  bind_expr<prophecy_r_or_w_ok_exprt>(m, "prophecy_r_or_w_ok_exprt",
+                                      "to_prophecy_r_or_w_ok_expr")
+    .def("pointer", [](const prophecy_r_or_w_ok_exprt &e) { return e.pointer(); })
+    .def("size", [](const prophecy_r_or_w_ok_exprt &e) { return e.size(); })
+    .def("lower", [](const prophecy_r_or_w_ok_exprt &e, const namespacet &ns) {
+      return e.lower(ns);
+    }, nb::arg("ns"));
+  bind_expr<lambda_exprt>(m, "lambda_exprt", "to_lambda_expr")
+    .def("variables", [](const lambda_exprt &e) { return e.variables(); })
+    .def("where", [](const lambda_exprt &e) { return e.where(); });
 
   // --- Typed views: types ----------------------------------------------------
   bind_type<bool_typet>(m, "bool_typet", "to_bool_type").def(nb::init<>());
@@ -251,6 +263,19 @@ void init_irep(nb::module_ &m) {
     .def("parameters", [](const code_typet &t) { return t.parameters(); })
     .def("return_type", [](const code_typet &t) { return t.return_type(); })
     .def("has_ellipsis", &code_typet::has_ellipsis);
+  // Contract clauses are lambdas over __CPROVER_return_value and the
+  // parameters. The C front end stores them on the `contract::<name>` symbol.
+  bind_type<code_with_contract_typet, code_typet>(
+    m, "code_with_contract_typet", "to_code_with_contract_type")
+    .def("has_contract", &code_with_contract_typet::has_contract)
+    .def("c_requires",
+         [](const code_with_contract_typet &t) { return t.c_requires(); })
+    .def("c_ensures",
+         [](const code_with_contract_typet &t) { return t.c_ensures(); })
+    .def("c_assigns",
+         [](const code_with_contract_typet &t) { return t.c_assigns(); })
+    .def("c_frees",
+         [](const code_with_contract_typet &t) { return t.c_frees(); });
 
   // --- Arithmetic helpers (util/arith_tools.h) ------------------------------
   m.def("bvrep2integer", &bvrep2integer, nb::arg("value"), nb::arg("width"),

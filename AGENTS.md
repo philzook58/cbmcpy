@@ -26,7 +26,7 @@ converts arguments and results.
 | `module.cpp` | module init: CBMC globals, exception translation, `config_set`, messages |
 | `irep.cpp` | `irept`/`exprt`/`typet`, the generated `ID_*` constants, typed views (`to_*`), arithmetic helpers |
 | `goto.cpp` | symbols, `namespacet`, layout and `find_symbols`, instructions (as checked handles), programs, `natural_loops`, functions, models; load/compile/save |
-| `passes.cpp` | one `m.def` per CBMC pass |
+| `passes.cpp` | one `m.def` per CBMC pass; `code_contractst` (goto-instrument contracts without dynamic frames, linked from `goto-instrument-lib`) |
 
 The nanobind idioms that recur:
 

@@ -48,7 +48,7 @@ nanobind_add_module(_cbmcpy STABLE_ABI NB_STATIC
   src/bindings/irep.cpp
   src/bindings/goto.cpp
   src/bindings/passes.cpp)
-target_link_libraries(_cbmcpy PRIVATE analyses goto-programs ansi-c langapi linking util big-int)
+target_link_libraries(_cbmcpy PRIVATE goto-instrument-lib analyses goto-programs ansi-c langapi linking util big-int)
 target_compile_options(_cbmcpy PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wno-unused-parameter>)
 
