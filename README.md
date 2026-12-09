@@ -4,6 +4,15 @@ Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs,
 built with [nanobind](https://github.com/wjakob/nanobind). The distribution
 name is `kdrag-cbmc`; the import name is `cbmcpy`.
 
+The wheel includes the CBMC 6.11.0 executable. Use `cbmc_path` to run it.
+
+```python
+import subprocess
+from cbmcpy import cbmc_path
+
+subprocess.run([cbmc_path, "--version"], check=True)
+```
+
 The bindings are thin. Classes and functions keep their CBMC C++ names
 (`goto_modelt`, `goto_programt`, `instructiont`, `exprt`, `to_symbol_expr`,
 `ID_plus`, ...), so CBMC's own documentation applies. Wherever possible the
@@ -78,8 +87,8 @@ Semantics worth knowing:
 ## Building from source
 
 You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
-the CBMC 6.11.0 sources and compiles the parts it links: a few minutes and a
-few GB of RAM.
+the CBMC 6.11.0 sources and compiles the bindings and executable. This takes a
+few minutes and a few GB of RAM.
 
 ```bash
 uv sync --no-editable          # build + install into .venv

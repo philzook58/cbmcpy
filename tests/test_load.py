@@ -41,6 +41,18 @@ def test_write_read_roundtrip(c_dir, tmp_path):
     assert set(again.symbol_table) == set(model.symbol_table)
 
 
+def test_bundled_cbmc_reads_goto_binary(c_dir, tmp_path):
+    model = cp.initialize_goto_model([str(c_dir / "assertions.c")])
+    path = tmp_path / "assertions.gb"
+    cp.write_goto_binary(str(path), model)
+
+    result = subprocess.run(
+        [cp.cbmc_path, str(path)], check=False, capture_output=True, text=True
+    )
+    assert result.returncode == 10, result.stdout + result.stderr
+    assert "expected failure: last element is 3: FAILURE" in result.stdout
+
+
 @pytest.mark.skipif(shutil.which("goto-cc") is None, reason="needs system goto-cc")
 def test_read_system_goto_cc(c_dir, tmp_path):
     gb = tmp_path / "arith.gb"
