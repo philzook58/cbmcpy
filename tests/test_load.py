@@ -46,7 +46,9 @@ def test_bundled_cbmc_reads_goto_binary(c_dir, tmp_path):
     path = tmp_path / "assertions.gb"
     cp.write_goto_binary(str(path), model)
 
-    result = subprocess.run([cp.cbmc_path, str(path)], capture_output=True, text=True)
+    result = subprocess.run(
+        [cp.cbmc_path, str(path)], check=False, capture_output=True, text=True
+    )
     assert result.returncode == 10, result.stdout + result.stderr
     assert "expected failure: last element is 3: FAILURE" in result.stdout
 
