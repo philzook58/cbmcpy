@@ -69,7 +69,7 @@ nanobind_add_stub(_cbmcpy_stub
   DEPENDS _cbmcpy)
 
 install(TARGETS _cbmcpy LIBRARY DESTINATION cbmcpy COMPONENT cbmcpy)
-install(TARGETS cbmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
+install(TARGETS cbmc ebmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
 install(FILES "${cbmc_SOURCE_DIR}/LICENSE"
   DESTINATION cbmcpy RENAME CBMC-LICENSE COMPONENT cbmcpy)
 install(FILES "${ebmc_SOURCE_DIR}/LICENSE"

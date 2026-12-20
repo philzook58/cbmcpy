@@ -12,6 +12,7 @@ from ._cbmcpy import *
 from ._cbmcpy import CProverError, InvariantFailed  # noqa: F401
 
 # Editable installs can load this file from source and the extension from the wheel.
-cbmc_path = str(
-    _Path(_cbmcpy.__file__).with_name("cbmc.exe" if _platform == "win32" else "cbmc")
-)
+_extension_path = _Path(_cbmcpy.__file__)
+_exe_suffix = ".exe" if _platform == "win32" else ""
+cbmc_path = str(_extension_path.with_name(f"cbmc{_exe_suffix}"))
+ebmc_path = str(_extension_path.with_name(f"ebmc{_exe_suffix}"))

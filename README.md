@@ -5,13 +5,15 @@ and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
 with [nanobind](https://github.com/wjakob/nanobind). The distribution name
 is `kdrag-cbmc`; the import name is `cbmcpy`.
 
-The wheel includes the CBMC 6.11.0 executable. Use `cbmc_path` to run it.
+The wheel includes the CBMC 6.11.0 and EBMC 6.4 executables. Use
+`cbmc_path` and `ebmc_path` to run them.
 
 ```python
 import subprocess
-from cbmcpy import cbmc_path
+from cbmcpy import cbmc_path, ebmc_path
 
 subprocess.run([cbmc_path, "--version"], check=True)
+subprocess.run([ebmc_path, "counter.sv", "--top", "counter", "--bound", "4"])
 ```
 
 The bindings are thin. Classes and functions keep their CBMC C++ names
@@ -119,7 +121,7 @@ Semantics worth knowing:
 
 You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
 EBMC 6.4 and the CBMC 6.11.0 revision pinned by that release, then compiles the
-bindings and the CBMC executable. This takes a few minutes and a few GB of RAM.
+bindings and both executables. This takes a few minutes and a few GB of RAM.
 
 ```bash
 uv sync --no-editable          # build + install into .venv
@@ -142,4 +144,4 @@ Wheels (`cp312-abi3`, Linux x86_64/aarch64, macOS arm64) are built by
 ## License
 
 cbmcpy is BSD-3-Clause licensed. See [LICENSE](LICENSE). The wheel ships
-CBMC's and EBMC's licenses in `cbmcpy/`.
+CBMC's and EBMC's licenses and EBMC's third-party notices in `cbmcpy/`.
