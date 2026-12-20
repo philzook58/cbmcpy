@@ -36,3 +36,20 @@ endmodule
         cp.get_transition_system(files, defines=["RESTRICT_INPUT"])
     )
     assert restricted.find_counterexample(4, active_low_reset="main.notreset") is None
+
+
+def test_signed_dynamic_bit_select_negative_index(tmp_path: Path):
+    source = tmp_path / "signed_select.sv"
+    source.write_text("""\
+module main(input clk, input signed [1:0] idx, input [2:0] bits);
+  wire selected = bits[idx];
+  all_zero: assume property (bits == 3'b000);
+  neg_idx: assume property (idx == 2'sb10);
+  must_be_zero: assert property (!selected);
+endmodule
+""")
+    design = TransitionSystem(cp.get_transition_system([str(source)]))
+    # Negative index -2 is out of range for bits[2:0] and must not wrap to bit 2
+    # (which is 0); EBMC leaves an out-of-range bit select unconstrained.
+    counterexample = design.find_counterexample(0)
+    assert counterexample is not None

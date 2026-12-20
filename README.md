@@ -5,6 +5,15 @@ and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
 with [nanobind](https://github.com/wjakob/nanobind). The distribution name
 is `kdrag-cbmc`; the import name is `cbmcpy`.
 
+The wheel includes the CBMC 6.11.0 executable. Use `cbmc_path` to run it.
+
+```python
+import subprocess
+from cbmcpy import cbmc_path
+
+subprocess.run([cbmc_path, "--version"], check=True)
+```
+
 The bindings are thin. Classes and functions keep their CBMC C++ names
 (`goto_modelt`, `goto_programt`, `instructiont`, `exprt`, `to_symbol_expr`,
 `ID_plus`, ...), so CBMC's own documentation applies. Wherever possible the

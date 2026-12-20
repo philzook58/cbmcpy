@@ -64,10 +64,14 @@ endmodule
     # The table and symbol views keep their model alive and the IR is copied.
     del system
     assert table[main.name].name == main.name
+    assert cp.from_expr(cp.namespacet(table), main.name, relation.init())
     assert cp.to_trans_expr(relation).trans().id() == cp.ID_equal
 
 
 def test_elaboration_errors_and_retry(tmp_path: Path):
+    with pytest.raises(ValueError, match="at least one Verilog source file"):
+        cp.get_transition_system([])
+
     source = tmp_path / "test.sv"
     source.write_text("module valid(input logic enable;\n")
     with pytest.raises(cp.CProverError, match=r"(?s)test\.sv.*syntax error"):
@@ -76,6 +80,29 @@ def test_elaboration_errors_and_retry(tmp_path: Path):
     source.write_text("module valid(input logic enable); endmodule\n")
     with pytest.raises(cp.CProverError, match="module 'missing' not found"):
         cp.get_transition_system([str(source)], top="missing")
+
+    # Reentering elaboration from a message callback is rejected cleanly.
+    reentered = False
+
+    def reenter(_level: int, _text: str) -> None:
+        nonlocal reentered
+        if not reentered:
+            reentered = True
+            cp.get_transition_system([str(source)])
+
+    old_verbosity = cp.get_verbosity()
+    cp.set_verbosity(10)
+    cp.set_message_callback(reenter)
+    try:
+        with pytest.raises(
+            RuntimeError, match="Verilog elaboration is already running"
+        ):
+            cp.get_transition_system([str(source)])
+    finally:
+        cp.set_verbosity(old_verbosity)
+        cp.set_message_callback(None)
+    assert reentered
+
     system = cp.get_transition_system([str(source)])
     assert [inp.identifier() for inp in system.inputs()] == [
         f"{system.main_symbol.name}.valid.enable"

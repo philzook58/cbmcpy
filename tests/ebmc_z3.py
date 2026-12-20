@@ -92,10 +92,12 @@ class TransitionSystem:
                 result = z3.FreshBool("out_of_range_bit")
                 if offset is None:
                     bit_index = self.term(index, cycle)
+                    signed_index = is_signed(index.type())
+                    min_width = (value.size() - 1).bit_length() + int(signed_index)
                     bit_index = resize(
                         bit_index,
-                        max(bit_index.size(), value.size().bit_length()),
-                        is_signed(index.type()),
+                        max(bit_index.size(), min_width),
+                        signed_index,
                     )
                     for bit in range(value.size()):
                         result = z3.If(

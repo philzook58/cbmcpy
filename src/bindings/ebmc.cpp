@@ -3,6 +3,7 @@
 
 #include <util/cmdline.h>
 
+#include <ebmc/ebmc_error.h>
 #include <ebmc/transition_system.h>
 #include <langapi/mode.h>
 #include <verilog/verilog_ebmc_language.h>
@@ -34,6 +35,8 @@ bool verilog_parse_guardt::active = false;
 void init_ebmc(nb::module_ &m) {
   register_language(new_verilog_language);
 
+  // transition_systemt::main_symbol points into symbol_table; only move
+  // transition_systemt in C++ (never copy it).
   nb::class_<transition_systemt>(m, "transition_systemt")
     .def_prop_ro("symbol_table",
                  [](const transition_systemt &t) -> const symbol_tablet & {
@@ -41,6 +44,8 @@ void init_ebmc(nb::module_ &m) {
                  }, nb::rv_policy::reference_internal)
     .def_prop_ro("main_symbol",
                  [](const transition_systemt &t) -> const symbolt & {
+                   if (!t.main_symbol)
+                     throw std::runtime_error("transition system has no main symbol");
                    return *t.main_symbol;
                  }, nb::rv_policy::reference_internal)
     .def_prop_ro("trans_expr", [](const transition_systemt &t) { return t.trans_expr; })
@@ -78,7 +83,9 @@ void init_ebmc(nb::module_ &m) {
 
         auto system =
           verilog_ebmc_languaget{cmdline, message_handler()}.transition_system();
-        return std::move(system.value());
+        if (!system)
+          throw ebmc_errort{} << "EBMC did not produce a transition system";
+        return std::move(*system);
       });
     },
     nb::arg("files"), nb::kw_only(), nb::arg("top") = nb::none(),
