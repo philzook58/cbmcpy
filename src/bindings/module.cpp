@@ -5,6 +5,7 @@
 
 #include <ansi-c/ansi_c_language.h>
 #include <ansi-c/gcc_version.h>
+#include <ebmc/ebmc_error.h>
 #include <langapi/mode.h>
 #include <util/cmdline.h>
 #include <util/config.h>
@@ -30,6 +31,13 @@ void translate(const std::exception_ptr &p) {
     std::rethrow_exception(p);
   } catch (const invariant_failedt &e) {
     PyErr_SetString(invariant_failed, with_errors(e.what()).c_str());
+  } catch (const ebmc_errort &e) {
+    auto what = e.what();
+    if (what.empty())
+      what = "EBMC error";
+    if (e.location().is_not_nil())
+      what = e.location().as_string() + ": " + what;
+    PyErr_SetString(cprover_error, with_errors(what).c_str());
   } catch (const cprover_exception_baset &e) {
     PyErr_SetString(cprover_error, with_errors(e.what()).c_str());
   } catch (const char *e) {
@@ -98,7 +106,7 @@ void ensure_c_frontend() {
 }
 
 NB_MODULE(_cbmcpy, m) {
-  m.doc() = "Thin nanobind bindings to CBMC's goto programs.";
+  m.doc() = "Thin nanobind bindings to CBMC and EBMC.";
 
   // Invariant violations throw (and become Python exceptions) instead of
   // calling abort() and taking the interpreter down with them.
@@ -158,6 +166,7 @@ NB_MODULE(_cbmcpy, m) {
   init_irep(m);
   init_goto(m);
   init_passes(m);
+  init_ebmc(m);
 
   // Release Python references held in statics before interpreter shutdown.
   nb::module_::import_("atexit").attr("register")(nb::cpp_function([] {

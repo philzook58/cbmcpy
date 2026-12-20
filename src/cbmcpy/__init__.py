@@ -1,4 +1,4 @@
-"""cbmcpy: thin nanobind bindings to CBMC's goto programs.
+"""cbmcpy: thin nanobind bindings to CBMC and EBMC.
 
 Names follow CBMC's C++ API (``goto_modelt``, ``goto_programt``, ``exprt``,
 ``to_symbol_expr``, ``ID_plus``, ...), so CBMC's own documentation applies.

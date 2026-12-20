@@ -1,4 +1,4 @@
-"""Thin nanobind bindings to CBMC's goto programs."""
+"""Thin nanobind bindings to CBMC and EBMC."""
 
 from collections.abc import Iterator, Sequence, Set
 import enum
@@ -1905,6 +1905,910 @@ ID_prophecy_pointer_in_range: str = 'prophecy_pointer_in_range'
 
 ID_bit_cast: str = 'bit_cast'
 
+ID_AG: str = 'AG'
+
+ID_AF: str = 'AF'
+
+ID_AX: str = 'AX'
+
+ID_AU: str = 'AU'
+
+ID_AR: str = 'AR'
+
+ID_EG: str = 'EG'
+
+ID_EF: str = 'EF'
+
+ID_EX: str = 'EX'
+
+ID_EU: str = 'EU'
+
+ID_ER: str = 'ER'
+
+ID_U: str = 'U'
+
+ID_weak_U: str = 'weak_U'
+
+ID_R: str = 'R'
+
+ID_strong_R: str = 'strong_R'
+
+ID_A: str = 'A'
+
+ID_F: str = 'F'
+
+ID_E: str = 'E'
+
+ID_G: str = 'G'
+
+ID_X: str = 'X'
+
+ID_case: str = 'case'
+
+ID_scope: str = 'scope'
+
+ID_smv_abs: str = 'smv_abs'
+
+ID_smv_array: str = 'smv_array'
+
+ID_smv_bitimplies: str = 'smv_bitimplies'
+
+ID_smv_bit_selection: str = 'smv_bit_selection'
+
+ID_smv_bool: str = 'smv_bool'
+
+ID_smv_cases: str = 'smv_cases'
+
+ID_smv_count: str = 'smv_count'
+
+ID_smv_enumeration: str = 'smv_enumeration'
+
+ID_smv_extend: str = 'smv_extend'
+
+ID_smv_identifier: str = 'smv_identifier'
+
+ID_smv_iff: str = 'smv_iff'
+
+ID_smv_max: str = 'smv_max'
+
+ID_smv_min: str = 'smv_min'
+
+ID_smv_module_instance: str = 'smv_module_instance'
+
+ID_smv_next: str = 'smv_next'
+
+ID_C_smv_iff: str = '"#smv_iff"'
+
+ID_smv_range: str = 'smv_range'
+
+ID_smv_resize: str = 'smv_resize'
+
+ID_smv_toint: str = 'smv_toint'
+
+ID_smv_self: str = 'smv_self'
+
+ID_smv_set: str = 'smv_set'
+
+ID_smv_setin: str = 'smv_setin'
+
+ID_smv_setnotin: str = 'smv_setnotin'
+
+ID_smv_signed_cast: str = 'smv_signed_cast'
+
+ID_smv_signed_word: str = 'smv_signed_word'
+
+ID_smv_sizeof: str = 'smv_sizeof'
+
+ID_smv_process_module_instance: str = 'smv_process_module_instance'
+
+ID_smv_swconst: str = 'smv_swconst'
+
+ID_smv_union: str = 'smv_union'
+
+ID_smv_unsigned_cast: str = 'smv_unsigned_cast'
+
+ID_smv_unsigned_word: str = 'smv_unsigned_word'
+
+ID_smv_uwconst: str = 'smv_uwconst'
+
+ID_smv_word: str = 'smv_word'
+
+ID_smv_word1: str = 'smv_word1'
+
+ID_smv_word_constant: str = 'smv_word_constant'
+
+ID_smv_H: str = 'smv_H'
+
+ID_smv_bounded_H: str = 'smv_bounded_H'
+
+ID_smv_O: str = 'smv_O'
+
+ID_smv_bounded_O: str = 'smv_bounded_O'
+
+ID_smv_S: str = 'smv_S'
+
+ID_smv_T: str = 'smv_T'
+
+ID_smv_Y: str = 'smv_Y'
+
+ID_smv_Z: str = 'smv_Z'
+
+ID_smv_EBF: str = 'smv_EBF'
+
+ID_smv_ABF: str = 'smv_ABF'
+
+ID_smv_EBG: str = 'smv_EBG'
+
+ID_smv_ABG: str = 'smv_ABG'
+
+ID_smv_ABU: str = 'smv_ABU'
+
+ID_smv_EBU: str = 'smv_EBU'
+
+ID_sva_boolean: str = 'sva_boolean'
+
+ID_sva_accept_on: str = 'sva_accept_on'
+
+ID_sva_reject_on: str = 'sva_reject_on'
+
+ID_sva_sync_accept_on: str = 'sva_sync_accept_on'
+
+ID_sva_sync_reject_on: str = 'sva_sync_reject_on'
+
+ID_sva_implicit_strong: str = 'sva_implicit_strong'
+
+ID_sva_implicit_weak: str = 'sva_implicit_weak'
+
+ID_sva_strong: str = 'sva_strong'
+
+ID_sva_weak: str = 'sva_weak'
+
+ID_sva_if: str = 'sva_if'
+
+ID_sva_case: str = 'sva_case'
+
+ID_sva_cycle_delay: str = 'sva_cycle_delay'
+
+ID_sva_cycle_delay_star: str = 'sva_cycle_delay_star'
+
+ID_sva_cycle_delay_plus: str = 'sva_cycle_delay_plus'
+
+ID_sva_disable_iff: str = 'sva_disable_iff'
+
+ID_sva_sequence_disable_iff: str = 'sva_sequence_disable_iff'
+
+ID_sva_sequence_first_match: str = 'sva_sequence_first_match'
+
+ID_sva_sequence_goto_repetition: str = 'sva_sequence_goto_repetition'
+
+ID_sva_sequence_intersect: str = 'sva_sequence_intersect'
+
+ID_sva_sequence_non_consecutive_repetition: str = 'sva_sequence_non_consecutive_repetition'
+
+ID_sva_sequence_property: str = 'sva_sequence_property'
+
+ID_sva_sequence_property_instance: str = 'sva_sequence_property_instance'
+
+ID_sva_sequence_repetition_star: str = 'sva_sequence_repetition_star'
+
+ID_sva_sequence_repetition_plus: str = 'sva_sequence_repetition_plus'
+
+ID_sva_sequence_throughout: str = 'sva_sequence_throughout'
+
+ID_sva_sequence_within: str = 'sva_sequence_within'
+
+ID_sva_always: str = 'sva_always'
+
+ID_sva_ranged_always: str = 'sva_ranged_always'
+
+ID_sva_s_always: str = 'sva_s_always'
+
+ID_sva_assume: str = 'sva_assume'
+
+ID_sva_cover: str = 'sva_cover'
+
+ID_sva_nexttime: str = 'sva_nexttime'
+
+ID_sva_indexed_nexttime: str = 'sva_indexed_nexttime'
+
+ID_sva_s_nexttime: str = 'sva_s_nexttime'
+
+ID_sva_indexed_s_nexttime: str = 'sva_indexed_s_nexttime'
+
+ID_sva_eventually: str = 'sva_eventually'
+
+ID_sva_s_eventually: str = 'sva_s_eventually'
+
+ID_sva_ranged_s_eventually: str = 'sva_ranged_s_eventually'
+
+ID_sva_until: str = 'sva_until'
+
+ID_sva_s_until: str = 'sva_s_until'
+
+ID_sva_until_with: str = 'sva_until_with'
+
+ID_sva_s_until_with: str = 'sva_s_until_with'
+
+ID_sva_overlapped_followed_by: str = 'sva_overlapped_followed_by'
+
+ID_sva_nonoverlapped_followed_by: str = 'sva_nonoverlapped_followed_by'
+
+ID_sva_overlapped_implication: str = 'sva_overlapped_implication'
+
+ID_sva_non_overlapped_implication: str = 'sva_non_overlapped_implication'
+
+ID_sva_and: str = 'sva_and'
+
+ID_sva_iff: str = 'sva_iff'
+
+ID_sva_implies: str = 'sva_implies'
+
+ID_sva_not: str = 'sva_not'
+
+ID_sva_or: str = 'sva_or'
+
+ID_C_const: str = '#const'
+
+ID_C_offset: str = '#offset'
+
+ID_C_increasing: str = '#increasing'
+
+ID_direction: str = 'direction'
+
+ID_ports: str = 'ports'
+
+ID_preresolved: str = 'preresolved'
+
+ID_inst: str = 'inst'
+
+ID_Verilog: str = 'Verilog'
+
+ID_verilog_action_else: str = 'verilog_action_else'
+
+ID_verilog_action_then: str = 'verilog_action_then'
+
+ID_verilog_action_then_else: str = 'verilog_action_then_else'
+
+ID_verilog_array_range: str = 'verilog_array_range'
+
+ID_verilog_assignment_pattern: str = 'verilog_assignment_pattern'
+
+ID_verilog_assignment_pattern_default: str = 'verilog_assignment_pattern_default'
+
+ID_verilog_assignment_pattern_index: str = 'verilog_assignment_pattern_index'
+
+ID_verilog_assignment_pattern_with_type: str = 'verilog_assignment_pattern_with_type'
+
+ID_verilog_associative_array: str = 'verilog_associative_array'
+
+ID_verilog_case: str = 'verilog_case'
+
+ID_verilog_casez: str = 'verilog_casez'
+
+ID_verilog_casex: str = 'verilog_casex'
+
+ID_verilog_declarations: str = 'verilog_declarations'
+
+ID_verilog_default_clocking: str = 'verilog_default_clocking'
+
+ID_verilog_default_disable: str = 'verilog_default_disable'
+
+ID_verilog_identifier: str = 'verilog_identifier'
+
+ID_verilog_instance_array: str = 'verilog_instance_array'
+
+ID_verilog_interconnect: str = 'verilog_interconnect'
+
+ID_verilog_lifetime: str = 'verilog_lifetime'
+
+ID_verilog_logical_equality: str = 'verilog_logical_equality'
+
+ID_verilog_logical_inequality: str = 'verilog_logical_inequality'
+
+ID_verilog_wildcard_equality: str = 'verilog_wildcard_equality'
+
+ID_verilog_wildcard_inequality: str = 'verilog_wildcard_inequality'
+
+ID_verilog_lshl: str = 'verilog_lshl'
+
+ID_verilog_ashl: str = 'verilog_ashl'
+
+ID_verilog_lshr: str = 'verilog_lshr'
+
+ID_verilog_ashr: str = 'verilog_ashr'
+
+ID_verilog_explicit_const_cast: str = 'verilog_explicit_const_cast'
+
+ID_verilog_explicit_signing_cast: str = 'verilog_explicit_signing_cast'
+
+ID_verilog_explicit_size_cast: str = 'verilog_explicit_size_cast'
+
+ID_verilog_explicit_type_cast: str = 'verilog_explicit_type_cast'
+
+ID_verilog_implicit_typecast: str = 'verilog_implicit_typecast'
+
+ID_verilog_inside: str = 'verilog_inside'
+
+ID_verilog_based_unsized_literal: str = 'verilog_based_unsized_literal'
+
+ID_verilog_unbased_unsized_literal: str = 'verilog_unbased_unsized_literal'
+
+ID_verilog_unique: str = 'verilog_unique'
+
+ID_verilog_unique0: str = 'verilog_unique0'
+
+ID_verilog_port_expression: str = 'verilog_port_expression'
+
+ID_verilog_priority: str = 'verilog_priority'
+
+ID_verilog_queue: str = 'verilog_queue'
+
+ID_verilog_dynamic_array: str = 'verilog_dynamic_array'
+
+ID_verilog_module_instance: str = 'verilog_module_instance'
+
+ID_verilog_instantiation: str = 'verilog_instantiation'
+
+ID_verilog_defparams: str = 'verilog_defparams'
+
+ID_verilog_interface_port_assignment: str = 'verilog_interface_port_assignment'
+
+ID_C_verilog_interface_type: str = '#verilog_interface_type'
+
+ID_C_verilog_interface_port: str = '#verilog_interface_port'
+
+ID_C_verilog_construct_number: str = '#verilog_construct_number'
+
+ID_verilog_new: str = 'verilog_new'
+
+ID_verilog_no_direction: str = 'verilog_no_direction'
+
+ID_verilog_non_indexed_part_select: str = 'verilog_non_indexed_part_select'
+
+ID_verilog_indexed_part_select_plus: str = 'verilog_indexed_part_select_plus'
+
+ID_verilog_indexed_part_select_minus: str = 'verilog_indexed_part_select_minus'
+
+ID_verilog_past: str = 'verilog_past'
+
+ID_verilog_property: str = 'verilog_property'
+
+ID_verilog_property_declaration: str = 'verilog_property_declaration'
+
+ID_verilog_scope_prefix: str = 'verilog_scope_prefix'
+
+ID_verilog_sequence_declaration: str = 'verilog_sequence_declaration'
+
+ID_verilog_sequence: str = 'verilog_sequence'
+
+ID_verilog_tagged_union: str = 'verilog_tagged_union'
+
+ID_verilog_tf_source: str = 'verilog_tf_source'
+
+ID_verilog_value_range: str = 'verilog_value_range'
+
+ID_verilog_void: str = 'verilog_void'
+
+ID_verilog_streaming_concatenation_left_to_right: str = 'verilog_streaming_concatenation_left_to_right'
+
+ID_verilog_streaming_concatenation_right_to_left: str = 'verilog_streaming_concatenation_right_to_left'
+
+ID_verilog_chandle: str = 'verilog_chandle'
+
+ID_verilog_null: str = 'verilog_null'
+
+ID_verilog_event: str = 'verilog_event'
+
+ID_verilog_event_trigger: str = 'verilog_event_trigger'
+
+ID_verilog_string: str = 'verilog_string'
+
+ID_verilog_sva_property: str = 'verilog_sva_property'
+
+ID_verilog_sva_sequence: str = 'verilog_sva_sequence'
+
+ID_reg: str = 'reg'
+
+ID_macromodule: str = 'macromodule'
+
+ID_output_register: str = 'output_register'
+
+ID_inout: str = 'inout'
+
+ID_verilog_bind_directive: str = 'verilog_bind_directive'
+
+ID_verilog_bind_directives: str = 'verilog_bind_directives'
+
+ID_verilog_bit_select: str = 'verilog_bit_select'
+
+ID_generate_block: str = 'generate_block'
+
+ID_generate_skip: str = 'generate_skip'
+
+ID_generate_if: str = 'generate_if'
+
+ID_generate_for: str = 'generate_for'
+
+ID_generate_assign: str = 'generate_assign'
+
+ID_hierarchical_identifier: str = 'hierarchical_identifier'
+
+ID_forever: str = 'forever'
+
+ID_case_item: str = 'case_item'
+
+ID_negedge: str = 'negedge'
+
+ID_posedge: str = 'posedge'
+
+ID_event_guard: str = 'event_guard'
+
+ID_verilog_star_event: str = 'verilog_star_event'
+
+ID_verilog_checker: str = 'verilog_checker'
+
+ID_verilog_clocking: str = 'verilog_clocking'
+
+ID_verilog_cycle_delay: str = 'verilog_cycle_delay'
+
+ID_delay: str = 'delay'
+
+ID_verilog_non_blocking_assign: str = 'verilog_non_blocking_assign'
+
+ID_verilog_blocking_assign: str = 'verilog_blocking_assign'
+
+ID_verilog_blocking_assign_plus: str = 'verilog_blocking_assign_plus'
+
+ID_verilog_blocking_assign_minus: str = 'verilog_blocking_assign_minus'
+
+ID_verilog_blocking_assign_mult: str = 'verilog_blocking_assign_mult'
+
+ID_verilog_blocking_assign_div: str = 'verilog_blocking_assign_div'
+
+ID_verilog_blocking_assign_mod: str = 'verilog_blocking_assign_mod'
+
+ID_verilog_blocking_assign_bitand: str = 'verilog_blocking_assign_bitand'
+
+ID_verilog_blocking_assign_bitor: str = 'verilog_blocking_assign_bitor'
+
+ID_verilog_blocking_assign_bitxor: str = 'verilog_blocking_assign_bitxor'
+
+ID_verilog_blocking_assign_lshr: str = 'verilog_blocking_assign_lshr'
+
+ID_verilog_blocking_assign_lshl: str = 'verilog_blocking_assign_lshl'
+
+ID_verilog_blocking_assign_ashr: str = 'verilog_blocking_assign_ashr'
+
+ID_verilog_blocking_assign_ashl: str = 'verilog_blocking_assign_ashl'
+
+ID_verilog_case_generate: str = 'verilog_case_generate'
+
+ID_verilog_case_generate_item: str = 'verilog_case_generate_item'
+
+ID_release: str = 'release'
+
+ID_force: str = 'force'
+
+ID_deassign: str = 'deassign'
+
+ID_continuous_assign: str = 'continuous_assign'
+
+ID_procedural_continuous_assign: str = 'procedural_continuous_assign'
+
+ID_wait: str = 'wait'
+
+ID_verilog_assertion_item: str = 'verilog_assertion_item'
+
+ID_verilog_smv_eventually: str = 'verilog_smv_eventually'
+
+ID_verilog_smv_using: str = 'verilog_smv_using'
+
+ID_verilog_immediate_assert: str = 'verilog_immediate_assert'
+
+ID_verilog_immediate_assume: str = 'verilog_immediate_assume'
+
+ID_verilog_immediate_cover: str = 'verilog_immediate_cover'
+
+ID_verilog_assert_property: str = 'verilog_assert_property'
+
+ID_verilog_assume_property: str = 'verilog_assume_property'
+
+ID_verilog_cover_property: str = 'verilog_cover_property'
+
+ID_verilog_cover_sequence: str = 'verilog_cover_sequence'
+
+ID_verilog_covergroup: str = 'verilog_covergroup'
+
+ID_verilog_restrict_property: str = 'verilog_restrict_property'
+
+ID_verilog_expect_property: str = 'verilog_expect_property'
+
+ID_verilog_smv_assert: str = 'verilog_smv_assert'
+
+ID_verilog_smv_assume: str = 'verilog_smv_assume'
+
+ID_verilog_always: str = 'verilog_always'
+
+ID_verilog_always_comb: str = 'verilog_always_comb'
+
+ID_verilog_always_ff: str = 'verilog_always_ff'
+
+ID_verilog_always_latch: str = 'verilog_always_latch'
+
+ID_verilog_sva_named_property: str = 'verilog_sva_named_property'
+
+ID_verilog_sva_named_sequence: str = 'verilog_sva_named_sequence'
+
+ID_verilog_named_port_connection: str = 'verilog_named_port_connection'
+
+ID_verilog_wildcard_port_connection: str = 'verilog_wildcard_port_connection'
+
+ID_verilog_implicit_port_connection: str = 'verilog_implicit_port_connection'
+
+ID_verilog_final: str = 'verilog_final'
+
+ID_initial: str = 'initial'
+
+ID_verilog_label_statement: str = 'verilog_label_statement'
+
+ID_disable: str = 'disable'
+
+ID_fork: str = 'fork'
+
+ID_instance: str = 'instance'
+
+ID_named_parameter_assignment: str = 'named_parameter_assignment'
+
+ID_parameter_assignment: str = 'parameter_assignment'
+
+ID_parameter_assignments: str = 'parameter_assignments'
+
+ID_parameter_override: str = 'parameter_override'
+
+ID_rpmos: str = 'rpmos'
+
+ID_pmos: str = 'pmos'
+
+ID_nmos: str = 'nmos'
+
+ID_notif1: str = 'notif1'
+
+ID_notif0: str = 'notif0'
+
+ID_buf: str = 'buf'
+
+ID_rnmos: str = 'rnmos'
+
+ID_bufif0: str = 'bufif0'
+
+ID_bufif1: str = 'bufif1'
+
+ID_cmos: str = 'cmos'
+
+ID_rcmos: str = 'rcmos'
+
+ID_pullup: str = 'pullup'
+
+ID_inst_builtin: str = 'inst_builtin'
+
+ID_pulldown: str = 'pulldown'
+
+ID_verilog_attribute: str = 'verilog_attribute'
+
+ID_verilog_attributes: str = 'verilog_attributes'
+
+ID_task: str = 'task'
+
+ID_trior: str = 'trior'
+
+ID_wor: str = 'wor'
+
+ID_supply0: str = 'supply0'
+
+ID_supply1: str = 'supply1'
+
+ID_tri0: str = 'tri0'
+
+ID_triand: str = 'triand'
+
+ID_tri: str = 'tri'
+
+ID_tri1: str = 'tri1'
+
+ID_wire: str = 'wire'
+
+ID_uwire: str = 'uwire'
+
+ID_wand: str = 'wand'
+
+ID_automatic: str = 'automatic'
+
+ID_C_verilog_unsized: str = '#verilog_unsized'
+
+ID_C_verilog_type: str = '#verilog_type'
+
+ID_C_verilog_aval_bval: str = '#verilog_aval_bval'
+
+ID_verilog_enum: str = 'verilog_enum'
+
+ID_verilog_packed: str = 'verilog_packed'
+
+ID_verilog_packed_array: str = 'verilog_packed_array'
+
+ID_C_verilog_vector_type: str = '#verilog_vector_type'
+
+ID_verilog_type_reference: str = 'verilog_type_reference'
+
+ID_verilog_unpacked_array: str = 'verilog_unpacked_array'
+
+ID_enum_names: str = 'enum_names'
+
+ID_var: str = 'var'
+
+ID_trireg: str = 'trireg'
+
+ID_local_parameter_decl: str = 'local_parameter_decl'
+
+ID_parameter_decl: str = 'parameter_decl'
+
+ID_verilog_specparam_decl: str = 'verilog_specparam_decl'
+
+ID_set_genvars: str = 'set_genvars'
+
+ID_verilog_let: str = 'verilog_let'
+
+ID_verilog_untyped: str = 'verilog_untyped'
+
+ID_verilog_genvar: str = 'verilog_genvar'
+
+ID_verilog_genvar_decl: str = 'verilog_genvar_decl'
+
+ID_verilog_shortreal: str = 'verilog_shortreal'
+
+ID_verilog_real: str = 'verilog_real'
+
+ID_verilog_realtime: str = 'verilog_realtime'
+
+ID_verilog_shortint: str = 'verilog_shortint'
+
+ID_verilog_int: str = 'verilog_int'
+
+ID_verilog_longint: str = 'verilog_longint'
+
+ID_verilog_byte: str = 'verilog_byte'
+
+ID_verilog_bit: str = 'verilog_bit'
+
+ID_verilog_logic: str = 'verilog_logic'
+
+ID_verilog_ref: str = 'verilog_ref'
+
+ID_verilog_reg: str = 'verilog_reg'
+
+ID_verilog_integer: str = 'verilog_integer'
+
+ID_verilog_time: str = 'verilog_time'
+
+ID_verilog_timeunit: str = 'verilog_timeunit'
+
+ID_verilog_timeprecision: str = 'verilog_timeprecision'
+
+ID_verilog_iff: str = 'verilog_iff'
+
+ID_verilog_implies: str = 'verilog_implies'
+
+ID_offset: str = 'offset'
+
+ID_specify: str = 'specify'
+
+ID_x: str = 'x'
+
+ID_z: str = 'z'
+
+ID_verilog_empty_item: str = 'verilog_empty_item'
+
+ID_verilog_import: str = 'verilog_import'
+
+ID_verilog_import_item: str = 'verilog_import_item'
+
+ID_verilog_interface: str = 'verilog_interface'
+
+ID_verilog_virtual_interface: str = 'verilog_virtual_interface'
+
+ID_verilog_modport_declaration: str = 'verilog_modport_declaration'
+
+ID_verilog_modport_item: str = 'verilog_modport_item'
+
+ID_verilog_modport: str = 'verilog_modport'
+
+ID_verilog_class: str = 'verilog_class'
+
+ID_verilog_class_type: str = 'verilog_class_type'
+
+ID_verilog_constraint: str = 'verilog_constraint'
+
+ID_verilog_extends: str = 'verilog_extends'
+
+ID_verilog_implements: str = 'verilog_implements'
+
+ID_verilog_module: str = 'verilog_module'
+
+ID_verilog_package: str = 'verilog_package'
+
+ID_verilog_package_import: str = 'verilog_package_import'
+
+ID_verilog_package_scope: str = 'verilog_package_scope'
+
+ID_verilog_parameter_port_decls: str = 'verilog_parameter_port_decls'
+
+ID_verilog_program: str = 'verilog_program'
+
+ID_verilog_udp: str = 'verilog_udp'
+
+ID_module_identifier: str = 'module_identifier'
+
+ID_module_items: str = 'module_items'
+
+ID_module_source: str = 'module_source'
+
+ID_named_block: str = 'named_block'
+
+ID_primitive_module_instance: str = 'primitive_module_instance'
+
+ID_all: str = 'all'
+
+ID_port: str = 'port'
+
+ID_reference: str = 'reference'
+
+ID_entity: str = 'entity'
+
+ID_signal: str = 'signal'
+
+ID_component: str = 'component'
+
+ID_process: str = 'process'
+
+ID_when: str = 'when'
+
+ID_operands: str = 'operands'
+
+ID_VHDL: str = 'VHDL'
+
+ID_init: str = 'init'
+
+ID_incomplete_array: str = 'incomplete_array'
+
+ID_next_symbol: str = 'next_symbol'
+
+ID_clog2: str = 'clog2'
+
+ID_to_be_elaborated: str = 'to_be_elaborated'
+
+ID_elaborating: str = 'elaborating'
+
+ID_derive_from_value: str = 'derive_from_value'
+
+ID_variables: str = 'variables'
+
+ID_block_id: str = 'block_id'
+
+ID_vhdl_signal_assign: str = 'vhdl_signal_assign'
+
+ID_vhdl_selected_assign: str = 'vhdl_selected_assign'
+
+ID_vhdl_indexed: str = 'vhdl_indexed'
+
+ID_vhdl_slice: str = 'vhdl_slice'
+
+ID_vhdl_attribute: str = 'vhdl_attribute'
+
+ID_vhdl_qualified: str = 'vhdl_qualified'
+
+ID_vhdl_aggregate: str = 'vhdl_aggregate'
+
+ID_vhdl_element_association: str = 'vhdl_element_association'
+
+ID_vhdl_association: str = 'vhdl_association'
+
+ID_vhdl_subtype_indication: str = 'vhdl_subtype_indication'
+
+ID_vhdl_type_decl: str = 'vhdl_type_decl'
+
+ID_vhdl_subtype_decl: str = 'vhdl_subtype_decl'
+
+ID_vhdl_function: str = 'vhdl_function'
+
+ID_vhdl_procedure: str = 'vhdl_procedure'
+
+ID_vhdl_physical: str = 'vhdl_physical'
+
+ID_vhdl_bit_string: str = 'vhdl_bit_string'
+
+ID_vhdl_exit: str = 'vhdl_exit'
+
+ID_vhdl_next: str = 'vhdl_next'
+
+ID_vhdl_open: str = 'vhdl_open'
+
+ID_vhdl_use: str = 'vhdl_use'
+
+ID_vhdl_library: str = 'vhdl_library'
+
+ID_vhdl_package: str = 'vhdl_package'
+
+ID_vhdl_package_body: str = 'vhdl_package_body'
+
+ID_vhdl_declarators: str = 'vhdl_declarators'
+
+ID_vhdl_sensitivity: str = 'vhdl_sensitivity'
+
+ID_vhdl_generics: str = 'vhdl_generics'
+
+ID_vhdl_generic_map: str = 'vhdl_generic_map'
+
+ID_vhdl_port_map: str = 'vhdl_port_map'
+
+ID_vhdl_choices: str = 'vhdl_choices'
+
+ID_vhdl_others: str = 'vhdl_others'
+
+ID_vhdl_downto: str = 'vhdl_downto'
+
+ID_vhdl_buffer: str = 'vhdl_buffer'
+
+ID_vhdl_report: str = 'vhdl_report'
+
+ID_vhdl_severity: str = 'vhdl_severity'
+
+ID_vhdl_formal: str = 'vhdl_formal'
+
+ID_vhdl_actual: str = 'vhdl_actual'
+
+ID_vhdl_loop_variable: str = 'vhdl_loop_variable'
+
+ID_vhdl_range_constraint: str = 'vhdl_range_constraint'
+
+ID_vhdl_index_constraint: str = 'vhdl_index_constraint'
+
+ID_vhdl_unconstrained: str = 'vhdl_unconstrained'
+
+ID_vhdl_pure: str = 'vhdl_pure'
+
+ID_vhdl_impure: str = 'vhdl_impure'
+
+ID_vhdl_variable: str = 'vhdl_variable'
+
+ID_vhdl_rem: str = 'vhdl_rem'
+
+ID_vhdl_event: str = 'vhdl_event'
+
+ID_vhdl_rising_edge: str = 'vhdl_rising_edge'
+
+ID_vhdl_falling_edge: str = 'vhdl_falling_edge'
+
+ID_vhdl_enumeration: str = 'vhdl_enumeration'
+
+ID_vhdl_integer: str = 'vhdl_integer'
+
+ID_vhdl_array: str = 'vhdl_array'
+
+ID_vhdl_index_type: str = 'vhdl_index_type'
+
+ID_vhdl_record: str = 'vhdl_record'
+
+ID_vhdl_base_type: str = 'vhdl_base_type'
+
+ID_vhdl_left: str = 'vhdl_left'
+
+ID_vhdl_right: str = 'vhdl_right'
+
+ID_vhdl_direction: str = 'vhdl_direction'
+
+ID_vhdl_sla: str = 'vhdl_sla'
+
+ID_vhdl_overloaded_literal: str = 'vhdl_overloaded_literal'
+
 class irept:
     @overload
     def __init__(self) -> None: ...
@@ -2206,6 +3110,15 @@ class code_with_contract_typet(code_typet):
     def c_frees(self) -> list[exprt]: ...
 
 def to_code_with_contract_type(x: typet) -> code_with_contract_typet: ...
+
+class transt(exprt):
+    def init(self) -> exprt: ...
+
+    def invar(self) -> exprt: ...
+
+    def trans(self) -> exprt: ...
+
+def to_trans_expr(x: exprt) -> transt: ...
 
 def bvrep2integer(value: str, width: int, is_signed: bool) -> int: ...
 
@@ -2667,3 +3580,24 @@ class code_contractst:
     def enforce_contracts(self, to_enforce: Set[str], to_exclude_from_nondet_init: Set[str] = ...) -> None: ...
 
     def apply_loop_contracts(self, to_exclude_from_nondet_init: Set[str] = ...) -> None: ...
+
+class transition_systemt:
+    @property
+    def symbol_table(self) -> symbol_tablet: ...
+
+    @property
+    def main_symbol(self) -> symbolt: ...
+
+    @property
+    def trans_expr(self) -> transt: ...
+
+    def state_variables(self) -> list[symbol_exprt]: ...
+
+    def inputs(self) -> list[symbol_exprt]: ...
+
+    def __str__(self) -> str: ...
+
+def get_transition_system(files: Sequence[str], *, top: str | None = None, include_dirs: Sequence[str] = [], defines: Sequence[str] = []) -> transition_systemt:
+    """
+    Elaborate Verilog (.v) and SystemVerilog (.sv) files in-process. EBMC infers the top-level modules when top is None.
+    """
