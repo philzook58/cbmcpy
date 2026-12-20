@@ -75,6 +75,9 @@ set(ebmc_version_config "${EBMC_SRC}/config.inc")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ebmc_version_config}")
 file(STRINGS "${ebmc_version_config}" ebmc_version_line REGEX "^EBMC_VERSION = ")
 string(REGEX REPLACE "^EBMC_VERSION = " "" ebmc_version "${ebmc_version_line}")
+if(NOT ebmc_version)
+  message(FATAL_ERROR "EBMC_VERSION not found in ${ebmc_version_config}")
+endif()
 set(ebmc_version_cpp "${CMAKE_CURRENT_BINARY_DIR}/ebmc_version.cpp")
 file(CONFIGURE OUTPUT "${ebmc_version_cpp}"
   CONTENT "const char *EBMC_VERSION = \"@ebmc_version@ (ebmc-@ebmc_version@)\";\n"
