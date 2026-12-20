@@ -1,8 +1,9 @@
 # cbmcpy
 
-Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs,
-built with [nanobind](https://github.com/wjakob/nanobind). The distribution
-name is `kdrag-cbmc`; the import name is `cbmcpy`.
+Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs
+and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
+with [nanobind](https://github.com/wjakob/nanobind). The distribution name
+is `kdrag-cbmc`; the import name is `cbmcpy`.
 
 The wheel includes the CBMC 6.11.0 executable. Use `cbmc_path` to run it.
 
@@ -55,6 +56,36 @@ cp.numeric_cast(rhs)                            # 0, a Python int
 cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 ```
 
+## Verilog and SystemVerilog
+
+`get_transition_system` elaborates HDL files in-process with EBMC 6.4. It
+accepts a list of file names and optional `top`, `include_dirs`, and `defines`
+keyword arguments. Omit `top` to use EBMC's top-level module inference.
+
+```python
+import cbmcpy as cp
+
+system = cp.get_transition_system(["counter.sv"], top="counter")
+print(system)  # EBMC's word-level transition system
+relation = system.trans_expr
+initial = relation.init()      # exprt
+invariant = relation.invar()   # exprt
+transition = relation.trans()  # exprt
+inputs = system.inputs()
+state = system.state_variables()
+properties = [
+    symbol.value
+    for name in system.symbol_table
+    if (symbol := system.symbol_table[name]).is_property
+    and symbol.module == system.main_symbol.name
+]
+```
+
+The result is EBMC's elaborated `$root` module, including the instantiated
+top-level modules. Inspect expressions with the same IR API as CBMC's C front
+end. Next-state references have ID `ID_next_symbol` and store the symbol's
+identifier under `ID_identifier`. This API covers elaboration and inspection.
+
 ## What's there
 
 - **Loading and saving.**
@@ -87,8 +118,8 @@ Semantics worth knowing:
 ## Building from source
 
 You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
-the CBMC 6.11.0 sources and compiles the bindings and executable. This takes a
-few minutes and a few GB of RAM.
+EBMC 6.4 and the CBMC 6.11.0 revision pinned by that release, then compiles the
+bindings and the CBMC executable. This takes a few minutes and a few GB of RAM.
 
 ```bash
 uv sync --no-editable          # build + install into .venv
@@ -96,17 +127,19 @@ uv run --no-sync pytest -q
 ```
 
 To work against a local CBMC checkout, pass
-`-C cmake.define.FETCHCONTENT_SOURCE_DIR_CBMC=/path/to/cbmc`.
+`-C cmake.define.FETCHCONTENT_SOURCE_DIR_CBMC=/path/to/cbmc`. For a local
+EBMC checkout, use `FETCHCONTENT_SOURCE_DIR_EBMC`.
 
 Wheels (`cp312-abi3`, Linux x86_64/aarch64, macOS arm64) are built by
 `.github/workflows/wheels.yml` with cibuildwheel.
 
 ## Related
 
-- [diffblue/hw-cbmc#1848](https://github.com/diffblue/hw-cbmc/pull/1848): RFC for `pyebmc`, whose `pyebmc.cprover` IR layer is meant to become a standalone package.
+- [diffblue/hw-cbmc#1848](https://github.com/diffblue/hw-cbmc/pull/1848): RFC for `pyebmc` and the proposed shared `pycprover` IR package.
 - [diffblue/cbmc#5484](https://github.com/diffblue/cbmc/issues/5484): irep specs and Python bindings.
 - An earlier JSON-based version of this repository is on the `json-legacy` branch.
 
 ## License
 
-cbmcpy is BSD-3-Clause licensed; see [LICENSE](LICENSE). The wheel bundles CBMC, whose license is shipped as `cbmcpy/CBMC-LICENSE`.
+cbmcpy is BSD-3-Clause licensed. See [LICENSE](LICENSE). The wheel ships
+CBMC's and EBMC's licenses in `cbmcpy/`.

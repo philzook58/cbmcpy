@@ -6,24 +6,27 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # CBMC's static libraries get linked into a Python extension (a shared object).
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# --- CBMC --------------------------------------------------------------------
-# Pinned to the release that matches `cbmc --version` 6.11.0, so goto binaries
-# made by a system goto-cc load. For hacking on CBMC itself, point FetchContent
-# at a local tree: -DFETCHCONTENT_SOURCE_DIR_CBMC=/path/to/cbmc
 include(FetchContent)
-set(CBMCPY_CBMC_URL
-    "https://github.com/diffblue/cbmc/archive/refs/tags/cbmc-6.11.0.tar.gz"
-    CACHE STRING "CBMC source tarball")
-set(CBMCPY_CBMC_SHA256
-    "217e5ed631bbd4b39659fde37a603482003605abd4cb2586b09c2da344d925db"
-    CACHE STRING "SHA256 of the CBMC source tarball")
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
+
+# Use the CBMC revision pinned by EBMC 6.4 so both front ends share one IR.
+# Local overrides: FETCHCONTENT_SOURCE_DIR_CBMC and FETCHCONTENT_SOURCE_DIR_EBMC.
+FetchContent_Declare(ebmc
+  URL "https://codeload.github.com/diffblue/hw-cbmc/tar.gz/refs/tags/ebmc-6.4"
+  URL_HASH "SHA256=bd32b32457b5041094bcb1195b696bd2647f5f99ea73fab9fb643c0b65303ac9"
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(ebmc)
+set(EBMC_SRC "${ebmc_SOURCE_DIR}/src")
+# Apply the extra IDs to all CBMC translation units, including the bindings.
+include_directories("${EBMC_SRC}")
+add_compile_definitions("LOCAL_IREP_IDS=<hw_cbmc_irep_ids.h>")
+
 set(WITH_JBMC OFF CACHE BOOL "" FORCE)
 set(WITH_MEMORY_ANALYZER OFF CACHE BOOL "" FORCE)
 set(enable_cbmc_tests OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(cbmc
-  URL "${CBMCPY_CBMC_URL}"
-  URL_HASH "SHA256=${CBMCPY_CBMC_SHA256}"
+  URL "https://codeload.github.com/diffblue/cbmc/tar.gz/f17df18eaf4a84e7ab7b4e8f60bac1685ad05045"
+  URL_HASH "SHA256=21b550a22e0641c8a14109600f6c785a4ec83e95cdff33c85cbc48195467254f"
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 # Git would report cbmcpy's revision from inside the extracted release archive.
 # CBMC's Windows build uses Git to find Git Bash, so leave that lookup enabled.
@@ -34,6 +37,8 @@ FetchContent_MakeAvailable(cbmc)
 # Build the CLI and the libraries needed by it and the extension.
 set_property(DIRECTORY "${cbmc_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
 set_property(TARGET cbmc PROPERTY EXCLUDE_FROM_ALL FALSE)
+
+include(cmake/ebmc.cmake)
 
 # --- Extension module --------------------------------------------------------
 find_package(Python 3.12 REQUIRED
@@ -47,8 +52,9 @@ nanobind_add_module(_cbmcpy STABLE_ABI NB_STATIC
   src/bindings/module.cpp
   src/bindings/irep.cpp
   src/bindings/goto.cpp
-  src/bindings/passes.cpp)
-target_link_libraries(_cbmcpy PRIVATE goto-instrument-lib analyses goto-programs ansi-c langapi linking util big-int)
+  src/bindings/passes.cpp
+  src/bindings/ebmc.cpp)
+target_link_libraries(_cbmcpy PRIVATE ebmc-verilog goto-instrument-lib analyses goto-programs ansi-c langapi linking util big-int)
 target_compile_options(_cbmcpy PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wno-unused-parameter>)
 
@@ -66,3 +72,5 @@ install(TARGETS _cbmcpy LIBRARY DESTINATION cbmcpy COMPONENT cbmcpy)
 install(TARGETS cbmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
 install(FILES "${cbmc_SOURCE_DIR}/LICENSE"
   DESTINATION cbmcpy RENAME CBMC-LICENSE COMPONENT cbmcpy)
+install(FILES "${ebmc_SOURCE_DIR}/LICENSE"
+  DESTINATION cbmcpy RENAME EBMC-LICENSE COMPONENT cbmcpy)

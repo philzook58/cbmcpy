@@ -277,6 +277,11 @@ void init_irep(nb::module_ &m) {
     .def("c_frees",
          [](const code_with_contract_typet &t) { return t.c_frees(); });
 
+  bind_expr<transt>(m, "transt", "to_trans_expr")
+    .def("init", [](const transt &t) { return t.init(); })
+    .def("invar", [](const transt &t) { return t.invar(); })
+    .def("trans", [](const transt &t) { return t.trans(); });
+
   // --- Arithmetic helpers (util/arith_tools.h) ------------------------------
   m.def("bvrep2integer", &bvrep2integer, nb::arg("value"), nb::arg("width"),
         nb::arg("is_signed"));
