@@ -39,6 +39,7 @@ set_property(DIRECTORY "${cbmc_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
 set_property(TARGET cbmc PROPERTY EXCLUDE_FROM_ALL FALSE)
 
 include(cmake/ebmc.cmake)
+include(cmake/jbmc.cmake)
 
 # --- Extension module --------------------------------------------------------
 find_package(Python 3.12 REQUIRED
@@ -53,8 +54,9 @@ nanobind_add_module(_cbmcpy STABLE_ABI NB_STATIC
   src/bindings/irep.cpp
   src/bindings/goto.cpp
   src/bindings/passes.cpp
-  src/bindings/ebmc.cpp)
-target_link_libraries(_cbmcpy PRIVATE ebmc-verilog goto-instrument-lib analyses goto-programs ansi-c langapi linking util big-int)
+  src/bindings/ebmc.cpp
+  src/bindings/jbmc.cpp)
+target_link_libraries(_cbmcpy PRIVATE ebmc-verilog java_bytecode miniz pointer-analysis goto-instrument-lib analyses goto-programs ansi-c langapi linking util big-int)
 target_compile_options(_cbmcpy PRIVATE
   $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wno-unused-parameter>)
 
@@ -69,7 +71,7 @@ nanobind_add_stub(_cbmcpy_stub
   DEPENDS _cbmcpy)
 
 install(TARGETS _cbmcpy LIBRARY DESTINATION cbmcpy COMPONENT cbmcpy)
-install(TARGETS cbmc ebmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
+install(TARGETS cbmc ebmc jbmc RUNTIME DESTINATION cbmcpy COMPONENT cbmcpy)
 install(FILES "${cbmc_SOURCE_DIR}/LICENSE"
   DESTINATION cbmcpy RENAME CBMC-LICENSE COMPONENT cbmcpy)
 install(FILES "${ebmc_SOURCE_DIR}/LICENSE"

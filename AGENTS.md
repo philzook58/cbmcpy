@@ -1,7 +1,7 @@
 # Working on cbmcpy
 
-nanobind bindings to CBMC (pinned: cbmc-6.11.0, see `CMakeLists.txt`). Import
-name `cbmcpy`, PyPI name `kdrag-cbmc`.
+nanobind bindings to CBMC, JBMC, and EBMC (pinned: EBMC 6.4 and CBMC/JBMC
+6.11.0, see `CMakeLists.txt`). Import name `cbmcpy`, PyPI name `kdrag-cbmc`.
 
 ## Principles
 
@@ -27,6 +27,8 @@ converts arguments and results.
 | `irep.cpp` | `irept`/`exprt`/`typet`, the generated `ID_*` constants, typed views (`to_*`), arithmetic helpers |
 | `goto.cpp` | symbols, `namespacet`, layout and `find_symbols`, instructions (as checked handles), programs, `natural_loops`, functions, models; load/compile/save |
 | `passes.cpp` | one `m.def` per CBMC pass; `code_contractst` (goto-instrument contracts without dynamic frames, linked from `goto-instrument-lib`) |
+| `ebmc.cpp` | Verilog elaboration and `transition_systemt` |
+| `jbmc.cpp` | Java bytecode loader (`lazy_goto_modelt`), `class_hierarchyt`, and Java lowering passes |
 
 The nanobind idioms that recur:
 
@@ -102,9 +104,13 @@ ALWAYS run the tests, ruff and ty. `tests/test_tutorial.py` executes
 - CBMC's CMake adds `-Werror` inside its own directory only; `-fPIC` comes from
   `CMAKE_POSITION_INDEPENDENT_CODE`.
 
-## Planned: EBMC
+## EBMC and JBMC
 
-hw-cbmc (EBMC) can join the same extension module (one CBMC copy per process):
-pin hw-cbmc's CBMC submodule, compile CBMC with
-`-DLOCAL_IREP_IDS=<hw_cbmc_irep_ids.h>`, build hw-cbmc's Makefile-only
-directories via a CMake shim, and bind `transition_systemt`.
+- **EBMC:** `cmake/ebmc.cmake` builds hw-cbmc's Verilog front end and CLI on
+  the shared CBMC IR (`-DLOCAL_IREP_IDS=<hw_cbmc_irep_ids.h>`). Update the
+  EBMC and CBMC pins together.
+- **JBMC:** `cmake/jbmc.cmake` builds JBMC's pure-C++ libraries (`miniz`,
+  `java_bytecode`, `jbmc-lib`) and the `jbmc` CLI directly from
+  `${cbmc_SOURCE_DIR}/jbmc/src` so wheel builds do not require Maven or a JDK.
+  Java test fixtures in `tests/java/` include precompiled Java 8 `.class` /
+  `.jar` files so `pytest` runs in containers without `javac`.
