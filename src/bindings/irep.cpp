@@ -167,6 +167,10 @@ void init_irep(nb::module_ &m) {
     .def("type", [](const exprt &e) { return e.type(); })
     .def("operands", [](const exprt &e) { return e.operands(); })
     .def("has_operands", &exprt::has_operands)
+    .def("find_expr",
+         [](const exprt &e, const irep_idt &name) -> exprt {
+           return static_cast<const exprt &>(e.find(name));
+         }, nb::arg("name"))
     .def("source_location", [](const exprt &e) { return e.source_location(); })
     .def("is_constant", &exprt::is_constant)
     .def("is_boolean", &exprt::is_boolean)
