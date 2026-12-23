@@ -135,11 +135,13 @@ NB_MODULE(_cbmcpy, m) {
       cmdlinet cmdline;
       if (cmdline.parse(
             static_cast<int>(argv.size()), argv.data(),
-            "(function):" OPT_CONFIG_C_CPP OPT_CONFIG_PLATFORM OPT_CONFIG_BACKEND
-              OPT_CONFIG_LIBRARY)) {
+            "(function):(classpath):(cp):(main-class):" OPT_CONFIG_C_CPP
+              OPT_CONFIG_PLATFORM OPT_CONFIG_BACKEND OPT_CONFIG_LIBRARY)) {
         throw invalid_command_line_argument_exceptiont(
           "cannot parse configuration options", "args");
       }
+      config.java.classpath.clear();
+      config.java.main_class = irep_idt{};
       if (config.set(cmdline))
         throw invalid_command_line_argument_exceptiont(
           "invalid configuration options", "args");
@@ -167,6 +169,7 @@ NB_MODULE(_cbmcpy, m) {
   init_goto(m);
   init_passes(m);
   init_ebmc(m);
+  init_jbmc(m);
 
   // Release Python references held in statics before interpreter shutdown.
   nb::module_::import_("atexit").attr("register")(nb::cpp_function([] {

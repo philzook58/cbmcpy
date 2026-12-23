@@ -1,18 +1,19 @@
 # cbmcpy
 
 Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs
-and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
-with [nanobind](https://github.com/wjakob/nanobind). The distribution name
-is `kdrag-cbmc`; the import name is `cbmcpy`.
+(C and Java bytecode via JBMC) and [EBMC](https://github.com/diffblue/hw-cbmc)'s
+Verilog front end, built with [nanobind](https://github.com/wjakob/nanobind).
+The distribution name is `kdrag-cbmc`; the import name is `cbmcpy`.
 
-The wheel includes the CBMC 6.11.0 and EBMC 6.4 executables. Use
-`cbmc_path` and `ebmc_path` to run them.
+The wheel includes the CBMC 6.11.0, JBMC 6.11.0, and EBMC 6.4 executables. Use
+`cbmc_path`, `jbmc_path`, and `ebmc_path` to run them.
 
 ```python
 import subprocess
-from cbmcpy import cbmc_path, ebmc_path
+from cbmcpy import cbmc_path, ebmc_path, jbmc_path
 
 subprocess.run([cbmc_path, "--version"], check=True)
+subprocess.run([jbmc_path, "--version"], check=True)
 subprocess.run([ebmc_path, "counter.sv", "--top", "counter", "--bound", "4"])
 ```
 
@@ -58,6 +59,30 @@ cp.numeric_cast(rhs)                            # 0, a Python int
 cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 ```
 
+## Java bytecode (JBMC)
+
+`initialize_java_goto_model` loads `.class` files, `.jar` archives, or a
+`main_class` on `classpath` in-process using JBMC 6.11.0's lazy loader and
+returns a standard `goto_modelt`. By default (`process=True`) it runs JBMC's
+Java lowering passes (`remove_instanceof`, `remove_virtual_functions`,
+`replace_java_nondet`, `convert_nondet`, `remove_java_new`, and
+`remove_exceptions`) while keeping `SET_RETURN_VALUE` intact. Pass
+`process=False` to inspect raw Java GOTO or run the individual passes and
+`class_hierarchyt` directly.
+
+```python
+import cbmcpy as cp
+
+model = cp.initialize_java_goto_model(
+    [],
+    {"function": "Demo.add:(II)I"},
+    main_class="Demo",
+    classpath=["tests/java"],
+)
+fn = model.goto_functions.function_map["java::Demo.add:(II)I"]
+print(fn.body)
+```
+
 ## Verilog and SystemVerilog
 
 `get_transition_system` elaborates HDL files in-process with EBMC 6.4. It
@@ -92,8 +117,9 @@ identifier under `ID_identifier`. This API covers elaboration and inspection.
 
 - **Loading and saving.**
   - `initialize_goto_model(files, options)` compiles C in-process, like `cbmc file.c`. It uses the system C preprocessor.
-  - `read_goto_binary` / `write_goto_binary` handle `.gb` files. The bundled CBMC is 6.11.0, so binaries from a matching `goto-cc` load.
-  - `config_set([...])` takes `-D`, `-I`, `--32`, ... like the command line.
+  - `initialize_java_goto_model(files, options, *, main_class=..., classpath=..., process=True, stub_missing=True)` loads Java bytecode in-process via JBMC.
+  - `read_goto_binary` / `write_goto_binary` handle `.gb` files. The bundled CBMC/JBMC is 6.11.0, so binaries from a matching `goto-cc` load.
+  - `config_set([...])` takes `-D`, `-I`, `--32`, `--classpath`, `--main-class`, ... like the command line.
 - **IR.** `irept`, `exprt`, `typet` and `source_locationt` have generic accessors (`id()`, `get_sub()`, `get_named_sub()`, `get()`, `operands()`, `type()`), so every node is reachable.
   - Typed views come with checked casts: `to_symbol_expr`, `to_constant_expr`, `to_array_type`, ...
   - `bvrep2integer` and `from_integer` handle constant values.
@@ -103,9 +129,10 @@ identifier under `ID_identifier`. This API covers elaboration and inspection.
   - Instructions compare and hash by identity, so they work as dict keys for CFGs.
 - **Analyses.**
   - `natural_loops(program)` maps each loop head to the instructions of its loop.
+  - `class_hierarchyt(symbol_table)` exposes the Java class hierarchy (`class_map`, `get_parents_trans`, `get_children_trans`).
   - `find_symbols` / `find_symbol_identifiers` list the symbols in an expression.
   - CBMC's layout: `pointer_offset_bits`, `pointer_offset_size`, `member_offset_bits`, `member_offset`, `size_of_expr`.
-- **Passes** (mutate the model in place): `remove_returns`, `remove_function_pointers`, `goto_inline`, `goto_partial_inline`, `remove_skip`, `goto_check_c` (undefined-behaviour assertions) and `link_to_library`.
+- **Passes** (mutate the model in place): `remove_returns`, `remove_function_pointers`, `goto_inline`, `goto_partial_inline`, `remove_skip`, `goto_check_c` (undefined-behaviour assertions), `link_to_library`, `label_properties`, and Java passes (`remove_instanceof`, `remove_virtual_functions`, `remove_java_new`, `remove_exceptions`, `replace_java_nondet`).
 - **Errors.**
   - CBMC errors raise `cbmcpy.CProverError`, with CBMC's error messages attached.
   - Failed invariants raise `cbmcpy.InvariantFailed` instead of aborting the interpreter.
