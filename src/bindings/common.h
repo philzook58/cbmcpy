@@ -126,3 +126,4 @@ void init_irep(nb::module_ &m);
 void init_goto(nb::module_ &m);
 void init_passes(nb::module_ &m);
 void init_ebmc(nb::module_ &m);
+void init_jbmc(nb::module_ &m);

@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "kdrag-cbmc"
 version = "0.2.0"
-description = "cbmcpy: thin nanobind bindings to CBMC and EBMC"
+description = "cbmcpy: thin nanobind bindings to CBMC, JBMC, and EBMC"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "BSD-3-Clause"
