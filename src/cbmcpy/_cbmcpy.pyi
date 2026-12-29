@@ -2179,6 +2179,8 @@ ID_verilog_assignment_pattern_index: str = 'verilog_assignment_pattern_index'
 
 ID_verilog_assignment_pattern_with_type: str = 'verilog_assignment_pattern_with_type'
 
+ID_verilog_assignment_pattern_replication: str = 'verilog_assignment_pattern_replication'
+
 ID_verilog_associative_array: str = 'verilog_associative_array'
 
 ID_verilog_case: str = 'verilog_case'
@@ -2301,6 +2303,8 @@ ID_verilog_event: str = 'verilog_event'
 
 ID_verilog_event_trigger: str = 'verilog_event_trigger'
 
+ID_verilog_nonblocking_event_trigger: str = 'verilog_nonblocking_event_trigger'
+
 ID_verilog_string: str = 'verilog_string'
 
 ID_verilog_sva_property: str = 'verilog_sva_property'
@@ -2338,6 +2342,10 @@ ID_forever: str = 'forever'
 ID_case_item: str = 'case_item'
 
 ID_negedge: str = 'negedge'
+
+ID_verilog_edge: str = 'verilog_edge'
+
+ID_verilog_event_iff: str = 'verilog_event_iff'
 
 ID_posedge: str = 'posedge'
 
@@ -2454,6 +2462,14 @@ ID_verilog_label_statement: str = 'verilog_label_statement'
 ID_disable: str = 'disable'
 
 ID_fork: str = 'fork'
+
+ID_verilog_join_keyword: str = 'verilog_join_keyword'
+
+ID_verilog_join: str = 'verilog_join'
+
+ID_verilog_join_any: str = 'verilog_join_any'
+
+ID_verilog_join_none: str = 'verilog_join_none'
 
 ID_instance: str = 'instance'
 
@@ -2805,9 +2821,55 @@ ID_vhdl_right: str = 'vhdl_right'
 
 ID_vhdl_direction: str = 'vhdl_direction'
 
+ID_C_vhdl_type: str = '#vhdl_type'
+
+ID_C_vhdl_element: str = '#vhdl_element'
+
+ID_C_vhdl_left: str = '#vhdl_left'
+
+ID_C_vhdl_right: str = '#vhdl_right'
+
+ID_C_vhdl_direction: str = '#vhdl_direction'
+
 ID_vhdl_sla: str = 'vhdl_sla'
 
 ID_vhdl_overloaded_literal: str = 'vhdl_overloaded_literal'
+
+ID_vhdl_file_declaration: str = 'vhdl_file_declaration'
+
+ID_vhdl_file_type: str = 'vhdl_file_type'
+
+ID_vhdl_access_type: str = 'vhdl_access_type'
+
+ID_vhdl_file: str = 'vhdl_file'
+
+ID_vhdl_access: str = 'vhdl_access'
+
+ID_vhdl_physical_type: str = 'vhdl_physical_type'
+
+ID_vhdl_after: str = 'vhdl_after'
+
+ID_vhdl_timeout: str = 'vhdl_timeout'
+
+ID_vhdl_guard: str = 'vhdl_guard'
+
+ID_vhdl_allocator: str = 'vhdl_allocator'
+
+ID_vhdl_disconnect: str = 'vhdl_disconnect'
+
+ID_vhdl_group: str = 'vhdl_group'
+
+ID_vhdl_block: str = 'vhdl_block'
+
+ID_vhdl_waveform: str = 'vhdl_waveform'
+
+ID_vhdl_resolution: str = 'vhdl_resolution'
+
+ID_vhdl_configuration: str = 'vhdl_configuration'
+
+ID_verilog_forward_type: str = 'verilog_forward_type'
+
+ID_requires: str = 'requires'
 
 class irept:
     @overload
@@ -3600,4 +3662,9 @@ class transition_systemt:
 def get_transition_system(files: Sequence[str], *, top: str | None = None, include_dirs: Sequence[str] = [], defines: Sequence[str] = []) -> transition_systemt:
     """
     Elaborate Verilog (.v) and SystemVerilog (.sv) files in-process. EBMC infers the top-level modules when top is None.
+    """
+
+def get_tla_transition_system(file: str, *, config: str | None = None, int_width: int | None = None, strict: bool = False) -> transition_systemt:
+    """
+    Translate a finite TLA+ model in-process. The TLC configuration defaults to the .cfg file next to the module; int_width defaults to 32.
     """

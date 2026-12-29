@@ -1,4 +1,4 @@
-// EBMC's Verilog/SystemVerilog front end and word-level transition system.
+// EBMC's Verilog/SystemVerilog and TLA+ front ends and word-level transition system.
 #include "common.h"
 
 #include <util/cmdline.h>
@@ -6,6 +6,8 @@
 #include <ebmc/ebmc_error.h>
 #include <ebmc/transition_system.h>
 #include <langapi/mode.h>
+#include <tlalang/tla_ebmc_language.h>
+#include <tlalang/tla_language.h>
 #include <verilog/verilog_ebmc_language.h>
 #include <verilog/verilog_language.h>
 
@@ -14,26 +16,27 @@
 
 namespace {
 
-// EBMC's generated Verilog parser and scanner have process-wide state.
+// EBMC's generated parsers and scanners have process-wide state.
 // The GIL serializes normal calls, but a message callback can reenter Python.
-struct verilog_parse_guardt {
+struct parse_guardt {
   static bool active;
 
-  verilog_parse_guardt() {
+  parse_guardt() {
     if (active)
-      throw std::runtime_error("Verilog elaboration is already running");
+      throw std::runtime_error("EBMC elaboration is already running");
     active = true;
   }
 
-  ~verilog_parse_guardt() { active = false; }
+  ~parse_guardt() { active = false; }
 };
 
-bool verilog_parse_guardt::active = false;
+bool parse_guardt::active = false;
 
 } // namespace
 
 void init_ebmc(nb::module_ &m) {
   register_language(new_verilog_language);
+  register_language(new_tla_language);
 
   // transition_systemt::main_symbol points into symbol_table; only move
   // transition_systemt in C++ (never copy it).
@@ -68,7 +71,7 @@ void init_ebmc(nb::module_ &m) {
       if (files.empty())
         throw nb::value_error("expected at least one Verilog source file");
 
-      verilog_parse_guardt guard;
+      parse_guardt guard;
       return run_cbmc([&] {
         const char *argv[] = {"cbmcpy", nullptr};
         cmdlinet cmdline;
@@ -93,4 +96,33 @@ void init_ebmc(nb::module_ &m) {
     nb::arg("defines") = std::vector<std::string>{},
     "Elaborate Verilog (.v) and SystemVerilog (.sv) files in-process. "
     "EBMC infers the top-level modules when top is None.");
+
+  m.def(
+    "get_tla_transition_system",
+    [](const std::string &file, const std::optional<std::string> &config,
+       std::optional<unsigned> int_width, bool strict) {
+      parse_guardt guard;
+      return run_cbmc([&] {
+        const char *argv[] = {"cbmcpy", nullptr};
+        cmdlinet cmdline;
+        cmdline.parse(1, argv, "(tla-config):(tla-int-width):(tla-strict)");
+        cmdline.args = {file};
+        if (config)
+          cmdline.set("tla-config", *config);
+        if (int_width)
+          cmdline.set("tla-int-width", std::to_string(*int_width));
+        if (strict)
+          cmdline.set("tla-strict");
+
+        auto system =
+          tla_ebmc_languaget{cmdline, message_handler()}.transition_system();
+        if (!system)
+          throw ebmc_errort{} << "EBMC did not produce a transition system";
+        return std::move(*system);
+      });
+    },
+    nb::arg("file"), nb::kw_only(), nb::arg("config") = nb::none(),
+    nb::arg("int_width") = nb::none(), nb::arg("strict") = false,
+    "Translate a finite TLA+ model in-process. The TLC configuration defaults "
+    "to the .cfg file next to the module; int_width defaults to 32.");
 }

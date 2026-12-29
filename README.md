@@ -5,7 +5,7 @@ and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
 with [nanobind](https://github.com/wjakob/nanobind). The distribution name
 is `kdrag-cbmc`; the import name is `cbmcpy`.
 
-The wheel includes the CBMC 6.11.0 and EBMC 6.4 executables. Use
+The wheel includes the CBMC 6.11.0 and EBMC 6.5 executables. Use
 `cbmc_path` and `ebmc_path` to run them.
 
 ```python
@@ -60,7 +60,7 @@ cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 
 ## Verilog and SystemVerilog
 
-`get_transition_system` elaborates HDL files in-process with EBMC 6.4. It
+`get_transition_system` elaborates HDL files in-process with EBMC 6.5. It
 accepts a list of file names and optional `top`, `include_dirs`, and `defines`
 keyword arguments. Omit `top` to use EBMC's top-level module inference.
 
@@ -117,10 +117,31 @@ Semantics worth knowing:
 - Passes may free instructions, so instructions read before a pass are stale: using one raises `RuntimeError`. Read them again from the program.
 - CBMC's state (`config`, the string table) is global to the process, and none of it is thread-safe.
 
+## TLA+
+
+`get_tla_transition_system` translates a finite TLA+ model to the same
+`transition_systemt`. It reads the TLC configuration next to the module
+(`Mutex.cfg` for `Mutex.tla`) unless `config` names another file.
+
+```python
+system = cp.get_tla_transition_system("Mutex.tla")
+```
+
+`int_width` sets the width of integers (default 32) and `strict=True` checks
+TLA+'s semantics where TLC's differs. See EBMC's
+[supported subset](https://github.com/diffblue/hw-cbmc/blob/ebmc-6.5/doc/tla-subset.md).
+
+- The result describes one instance: the constants have the values given in the
+  configuration.
+- The property symbols are the invariants plus `deadlock` and `well_defined`.
+  Prove all of them together. EBMC may weaken an invariant to hold after an
+  earlier type invariant or evaluation error has failed, so one proved property
+  says little if another fails.
+
 ## Building from source
 
 You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
-EBMC 6.4 and the CBMC 6.11.0 revision pinned by that release, then compiles the
+EBMC 6.5 and the CBMC 6.11.0 revision pinned by that release, then compiles the
 bindings and both executables. This takes a few minutes and a few GB of RAM.
 
 ```bash
