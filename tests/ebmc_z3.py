@@ -43,7 +43,7 @@ class TransitionSystem:
             if prop.id() == cp.ID_sva_assume:
                 (prop,) = prop.operands()
                 properties = self.assumptions
-            if prop.id() != cp.ID_sva_always:
+            if prop.id() not in (cp.ID_sva_always, cp.ID_G):
                 raise NotImplementedError(f"property {name}: {prop.id()}")
             (body,) = prop.operands()
             properties[symbol.pretty_name] = body
@@ -121,6 +121,12 @@ class TransitionSystem:
                         return z3.If(*args)
                     case cp.ID_typecast:
                         return cast(args[0], operands[0].type(), typ)
+                    case cp.ID_le:
+                        signed = is_signed(operands[0].type())
+                        return args[0] <= args[1] if signed else z3.ULE(*args)
+                    case cp.ID_ge:
+                        signed = is_signed(operands[0].type())
+                        return args[0] >= args[1] if signed else z3.UGE(*args)
                     case cp.ID_plus:
                         return reduce(add, args)
                     case cp.ID_concatenation:

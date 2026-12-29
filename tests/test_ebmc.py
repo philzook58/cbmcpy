@@ -94,9 +94,7 @@ def test_elaboration_errors_and_retry(tmp_path: Path):
     cp.set_verbosity(10)
     cp.set_message_callback(reenter)
     try:
-        with pytest.raises(
-            RuntimeError, match="Verilog elaboration is already running"
-        ):
+        with pytest.raises(RuntimeError, match="EBMC elaboration is already running"):
             cp.get_transition_system([str(source)])
     finally:
         cp.set_verbosity(old_verbosity)

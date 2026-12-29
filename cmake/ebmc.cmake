@@ -52,8 +52,8 @@ add_library(ebmc-verilog STATIC
 target_include_directories(ebmc-verilog PRIVATE "${verilog_src}" "${verilog_generated}")
 target_link_libraries(ebmc-verilog PRIVATE langapi util)
 
-# Additional front ends used by the executable.
-function(ebmc_cli_parser module prefix scanner)
+# Add a front end with a generated parser and scanner to a target.
+function(ebmc_parser target module prefix scanner)
   set(source_dir "${EBMC_SRC}/${module}")
   set(generated_dir "${CMAKE_CURRENT_BINARY_DIR}/${module}")
   file(MAKE_DIRECTORY "${generated_dir}")
@@ -66,9 +66,9 @@ function(ebmc_cli_parser module prefix scanner)
     "${generated_dir}/${scanner}.cpp" COMPILE_FLAGS "${scanner_flags}")
   add_flex_bison_dependency(${prefix}_scanner ${prefix}_parser)
   ebmc_make_sources(sources ${module} "${prefix}_y.tab.cpp" "${scanner}.cpp")
-  target_sources(ebmc PRIVATE ${sources}
+  target_sources(${target} PRIVATE ${sources}
     ${BISON_${prefix}_parser_OUTPUTS} ${FLEX_${prefix}_scanner_OUTPUTS})
-  target_include_directories(ebmc PRIVATE "${source_dir}" "${generated_dir}")
+  target_include_directories(${target} PRIVATE "${source_dir}" "${generated_dir}")
 endfunction()
 
 set(ebmc_version_config "${EBMC_SRC}/config.inc")
@@ -92,18 +92,20 @@ foreach(module IN ITEMS ebmc aiger btor interpolation lean-frontend temporal-log
   list(REMOVE_ITEM sources ${ebmc_shared_sources})
   target_sources(ebmc PRIVATE ${sources})
 endforeach()
-ebmc_cli_parser(smvlang smv lex.yy)
-ebmc_cli_parser(vhdl vhdl vhdl_lex.yy -i)
+ebmc_parser(ebmc vhdl vhdl vhdl_lex.yy -i)
 
-# The TLA+ parser is handwritten; only its scanner is generated.
+# The TLA+ front end, shared with the bindings. It prints expressions with the
+# SMV front end. Its parser is handwritten; only its scanner is generated.
 set(tla_src "${EBMC_SRC}/tlalang")
 set(tla_generated "${CMAKE_CURRENT_BINARY_DIR}/tlalang")
 file(MAKE_DIRECTORY "${tla_generated}")
 flex_target(tla_scanner "${tla_src}/tla_scanner.l"
   "${tla_generated}/tla_lex.yy.cpp" COMPILE_FLAGS "-Pyytla")
 ebmc_make_sources(tla_sources tlalang tla_lex.yy.cpp)
-target_sources(ebmc PRIVATE ${tla_sources} ${FLEX_tla_scanner_OUTPUTS})
-target_include_directories(ebmc PRIVATE "${tla_src}")
+add_library(ebmc-tla STATIC ${tla_sources} ${FLEX_tla_scanner_OUTPUTS})
+target_include_directories(ebmc-tla PRIVATE "${tla_src}")
+target_link_libraries(ebmc-tla PRIVATE ebmc-verilog langapi util)
+ebmc_parser(ebmc-tla smvlang smv lex.yy)
 
 # EBMC's stub for builds without the Lean front end (--lean-frontend).
 target_sources(ebmc PRIVATE "${EBMC_SRC}/lean-frontend/lean_bridge_stub.c")
@@ -115,7 +117,7 @@ add_custom_command(OUTPUT "${vhdl_library}"
   DEPENDS file_converter "${vhdl_standard}"
   VERBATIM)
 target_sources(ebmc PRIVATE "${vhdl_library}")
-target_link_libraries(ebmc PRIVATE ebmc-verilog goto-programs json solvers)
+target_link_libraries(ebmc PRIVATE ebmc-tla ebmc-verilog goto-programs json solvers)
 
 if(NOT MSVC)
   target_sources(ebmc PRIVATE

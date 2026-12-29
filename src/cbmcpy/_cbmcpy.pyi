@@ -3663,3 +3663,8 @@ def get_transition_system(files: Sequence[str], *, top: str | None = None, inclu
     """
     Elaborate Verilog (.v) and SystemVerilog (.sv) files in-process. EBMC infers the top-level modules when top is None.
     """
+
+def get_tla_transition_system(file: str, *, config: str | None = None, int_width: int | None = None, strict: bool = False) -> transition_systemt:
+    """
+    Translate a finite TLA+ model in-process. The TLC configuration defaults to the .cfg file next to the module; int_width defaults to 32.
+    """
