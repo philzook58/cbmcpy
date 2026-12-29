@@ -16,6 +16,20 @@ file(GLOB_RECURSE miniz_sources "${JBMC_SRC}/miniz/*.cpp" "${JBMC_SRC}/miniz/*.h
 add_library(miniz STATIC ${miniz_sources})
 jbmc_include_dirs(miniz)
 
+# miniz's MIT notice is the first comment of its source file.
+file(READ "${JBMC_SRC}/miniz/miniz.cpp" miniz_license)
+string(FIND "${miniz_license}" "/*" miniz_license_begin)
+string(FIND "${miniz_license}" "*/" miniz_license_end)
+math(EXPR miniz_license_length "${miniz_license_end} + 2 - ${miniz_license_begin}")
+string(SUBSTRING "${miniz_license}" ${miniz_license_begin} ${miniz_license_length}
+  miniz_license)
+if(NOT miniz_license MATCHES "Permission is hereby granted")
+  message(FATAL_ERROR "miniz license not found in miniz.cpp")
+endif()
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/MINIZ-LICENSE" "${miniz_license}\n")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/MINIZ-LICENSE"
+  DESTINATION cbmcpy COMPONENT cbmcpy)
+
 # java_bytecode front end
 file(GLOB java_bytecode_sources "${JBMC_SRC}/java_bytecode/*.cpp")
 file(GLOB_RECURSE java_bytecode_headers "${JBMC_SRC}/java_bytecode/*.h")

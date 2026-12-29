@@ -2,7 +2,7 @@
 
 Python bindings to [CBMC](https://github.com/diffblue/cbmc)'s goto programs
 (C and Java bytecode via JBMC) and [EBMC](https://github.com/diffblue/hw-cbmc)'s
-Verilog front end, built with [nanobind](https://github.com/wjakob/nanobind).
+Verilog and TLA+ front ends, built with [nanobind](https://github.com/wjakob/nanobind).
 The distribution name is `kdrag-cbmc`; the import name is `cbmcpy`.
 
 The wheel includes the CBMC 6.11.0, JBMC 6.11.0, and EBMC 6.5 executables. Use

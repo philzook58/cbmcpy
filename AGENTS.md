@@ -1,6 +1,6 @@
 # Working on cbmcpy
 
-nanobind bindings to CBMC, JBMC, and EBMC (pinned: EBMC 6.4 and CBMC/JBMC
+nanobind bindings to CBMC, JBMC, and EBMC (pinned: EBMC 6.5 and CBMC/JBMC
 6.11.0, see `CMakeLists.txt`). Import name `cbmcpy`, PyPI name `kdrag-cbmc`.
 
 ## Principles
