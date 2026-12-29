@@ -5,7 +5,7 @@ and [EBMC](https://github.com/diffblue/hw-cbmc)'s Verilog front end, built
 with [nanobind](https://github.com/wjakob/nanobind). The distribution name
 is `kdrag-cbmc`; the import name is `cbmcpy`.
 
-The wheel includes the CBMC 6.11.0 and EBMC 6.4 executables. Use
+The wheel includes the CBMC 6.11.0 and EBMC 6.5 executables. Use
 `cbmc_path` and `ebmc_path` to run them.
 
 ```python
@@ -60,7 +60,7 @@ cp.from_expr(cp.namespacet(model.symbol_table), "sumn", rhs)  # C syntax
 
 ## Verilog and SystemVerilog
 
-`get_transition_system` elaborates HDL files in-process with EBMC 6.4. It
+`get_transition_system` elaborates HDL files in-process with EBMC 6.5. It
 accepts a list of file names and optional `top`, `include_dirs`, and `defines`
 keyword arguments. Omit `top` to use EBMC's top-level module inference.
 
@@ -120,7 +120,7 @@ Semantics worth knowing:
 ## Building from source
 
 You need a C++17 compiler, CMake ≥ 3.24, flex and bison. The build downloads
-EBMC 6.4 and the CBMC 6.11.0 revision pinned by that release, then compiles the
+EBMC 6.5 and the CBMC 6.11.0 revision pinned by that release, then compiles the
 bindings and both executables. This takes a few minutes and a few GB of RAM.
 
 ```bash

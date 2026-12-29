@@ -86,13 +86,27 @@ file(CONFIGURE OUTPUT "${ebmc_version_cpp}"
 add_executable(ebmc "${ebmc_version_cpp}")
 set_target_properties(ebmc PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
-foreach(module IN ITEMS ebmc aiger btor temporal-logic trans-word-level trans-netlist)
+foreach(module IN ITEMS ebmc aiger btor interpolation lean-frontend temporal-logic
+    trans-word-level trans-netlist)
   ebmc_make_sources(sources ${module} ebmc_version.cpp)
   list(REMOVE_ITEM sources ${ebmc_shared_sources})
   target_sources(ebmc PRIVATE ${sources})
 endforeach()
 ebmc_cli_parser(smvlang smv lex.yy)
 ebmc_cli_parser(vhdl vhdl vhdl_lex.yy -i)
+
+# The TLA+ parser is handwritten; only its scanner is generated.
+set(tla_src "${EBMC_SRC}/tlalang")
+set(tla_generated "${CMAKE_CURRENT_BINARY_DIR}/tlalang")
+file(MAKE_DIRECTORY "${tla_generated}")
+flex_target(tla_scanner "${tla_src}/tla_scanner.l"
+  "${tla_generated}/tla_lex.yy.cpp" COMPILE_FLAGS "-Pyytla")
+ebmc_make_sources(tla_sources tlalang tla_lex.yy.cpp)
+target_sources(ebmc PRIVATE ${tla_sources} ${FLEX_tla_scanner_OUTPUTS})
+target_include_directories(ebmc PRIVATE "${tla_src}")
+
+# EBMC's stub for builds without the Lean front end (--lean-frontend).
+target_sources(ebmc PRIVATE "${EBMC_SRC}/lean-frontend/lean_bridge_stub.c")
 
 set(vhdl_standard "${EBMC_SRC}/vhdl/libraries/standard.vhdl")
 set(vhdl_library "${CMAKE_CURRENT_BINARY_DIR}/vhdl/library_standard.inc")
@@ -101,7 +115,7 @@ add_custom_command(OUTPUT "${vhdl_library}"
   DEPENDS file_converter "${vhdl_standard}"
   VERBATIM)
 target_sources(ebmc PRIVATE "${vhdl_library}")
-target_link_libraries(ebmc PRIVATE ebmc-verilog goto-programs solvers)
+target_link_libraries(ebmc PRIVATE ebmc-verilog goto-programs json solvers)
 
 if(NOT MSVC)
   target_sources(ebmc PRIVATE

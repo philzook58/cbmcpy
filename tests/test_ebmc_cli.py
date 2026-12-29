@@ -18,7 +18,7 @@ module toggle(input logic clk);
 endmodule
 """)
     version = subprocess.check_output([cp.ebmc_path, "--version"], text=True)
-    assert version.startswith("6.4")
+    assert version.startswith("6.5")
     result = subprocess.run(
         [cp.ebmc_path, str(source), "--top", "toggle", "--bound", "2"],
         check=False,
@@ -123,3 +123,29 @@ end architecture rtl;
     )
     assert vhdl_res.returncode == 0, vhdl_res.stdout + vhdl_res.stderr
     assert "inv" in vhdl_res.stdout
+
+
+def test_bundled_ebmc_tla(tmp_path: Path):
+    spec = tmp_path / "HourClock.tla"
+    spec.write_text("""\
+---- MODULE HourClock ----
+EXTENDS Naturals
+VARIABLE hr
+Init == hr \\in 1 .. 12
+Next == hr' = IF hr = 12 THEN 1 ELSE hr + 1
+InRange == hr \\in 1 .. 12
+NotSeven == hr # 7
+====
+""")
+    spec.with_suffix(".cfg").write_text(
+        "INIT Init\nNEXT Next\nINVARIANT InRange\nINVARIANT NotSeven\n"
+    )
+    result = subprocess.run(
+        [cp.ebmc_path, str(spec), "--ic3"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 10, result.stdout + result.stderr
+    assert "invariant InRange: PROVED" in result.stdout
+    assert "invariant NotSeven: REFUTED" in result.stdout

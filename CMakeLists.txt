@@ -9,11 +9,11 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 include(FetchContent)
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 
-# Use the CBMC revision pinned by EBMC 6.4 so both front ends share one IR.
+# Use the CBMC revision pinned by EBMC 6.5 so both front ends share one IR.
 # Local overrides: FETCHCONTENT_SOURCE_DIR_CBMC and FETCHCONTENT_SOURCE_DIR_EBMC.
 FetchContent_Declare(ebmc
-  URL "https://codeload.github.com/diffblue/hw-cbmc/tar.gz/refs/tags/ebmc-6.4"
-  URL_HASH "SHA256=bd32b32457b5041094bcb1195b696bd2647f5f99ea73fab9fb643c0b65303ac9"
+  URL "https://codeload.github.com/diffblue/hw-cbmc/tar.gz/refs/tags/ebmc-6.5"
+  URL_HASH "SHA256=14f5a14c76906d363637a130e738c3a8d1f41052b9cd8f1840aa134550886578"
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_MakeAvailable(ebmc)
 set(EBMC_SRC "${ebmc_SOURCE_DIR}/src")
